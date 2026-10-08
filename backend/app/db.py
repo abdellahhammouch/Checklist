@@ -96,3 +96,21 @@ class Rate(Base):
     __tablename__ = "rates"
     id = Column(String, primary_key=True)
     count = Column(Integer)
+
+
+class Project(Row, Base):
+    __tablename__ = "projects"
+    owner = fk("users")
+    title = field()
+    shared = Column(Boolean, default=False)
+    start = Column(Date)
+    deadline = Column(Date)
+    status = field("Planned")
+    details = Column(JSON, default=dict)
+
+
+class Membership(Row, Base):
+    __tablename__ = "memberships"
+    owner = fk("users")
+    project = fk("projects")
+    __table_args__ = (UniqueConstraint("owner", "project"),)

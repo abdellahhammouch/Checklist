@@ -70,5 +70,6 @@ def health(db: DB):
     return {"ok": True}
 
 
+from . import planning as planning
 
 app.include_router(api)

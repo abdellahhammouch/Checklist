@@ -81,3 +81,31 @@ def admin(me: Me):
 
 
 Admin = Annotated[User, Depends(admin)]
+
+
+def limit(request: Request, db: DB):
+    from sqlalchemy.dialects import postgresql, sqlite
+
+    window = int(now().timestamp() / 300)
+    key = f"{window}:{digest(request.client.host)}"
+    dialect = postgresql if db.bind.dialect.name == "postgresql" else sqlite
+    query = (
+        dialect.insert(Rate)
+        .values(id=key, count=1)
+        .on_conflict_do_update(index_elements=["id"], set_={"count": Rate.count + 1})
+        .returning(Rate.count)
+    )
+    hits = db.scalar(query)
+    db.commit()
+    require(hits <= 35, "Please try again in five minutes", 429)
+
+
+def verify(user, password):
+    try:
+        return (
+            hasher.verify(user.password if user else dummy, password)
+            and user
+            and user.active
+        )
+    except VerificationError:
+        return False

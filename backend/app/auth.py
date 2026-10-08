@@ -109,3 +109,29 @@ def verify(user, password):
         )
     except VerificationError:
         return False
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_max_length=12000)
+
+
+class Address(Input):
+    email: EmailStr
+
+
+class Login(Address):
+    password: str
+
+
+class Password(Input):
+    password: str = Field(min_length=12, max_length=256)
+
+
+class Redeem(Password):
+    token: str
+    first: str = Field(default="", max_length=80)
+    last: str = Field(default="", max_length=80)
+
+
+class Change(Password):
+    old: str

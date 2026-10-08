@@ -135,3 +135,48 @@ class Redeem(Password):
 
 class Change(Password):
     old: str
+
+
+class Preferences(Input):
+    quiet_start: time = time(22)
+    quiet_end: time = time(8)
+    delay: int = Field(default=15, ge=1, le=720)
+    escalation: bool = False
+    disabled: list[str] = []
+
+    @field_validator("quiet_start", "quiet_end")
+    @classmethod
+    def quiet_local(cls, v):
+        if v.tzinfo:
+            raise ValueError("Use local time without an offset")
+        return v
+
+
+def zone(value):
+    try:
+        return ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError):
+        raise HTTPException(422, "Unknown timezone")
+
+
+class Profile(Address):
+    first: str = Field(min_length=1, max_length=80)
+    last: str = Field(max_length=80)
+    zone: str
+    language: Literal["en", "fr"]
+    preferences: Preferences
+
+    @field_validator("zone")
+    @classmethod
+    def valid(cls, v):
+        zone(v)
+        return v
+
+
+class Role(Input):
+    admin: bool
+    active: bool
+
+
+def public(u):
+    return data(u, "password", "preferences", "templates", "targets", "language")

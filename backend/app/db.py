@@ -173,3 +173,23 @@ class Reply(Row, Base):
     owner = fk("users")
     blocker = fk("blockers")
     message = field()
+
+
+class Record(Row, Base):
+    __tablename__ = "records"
+    owner = fk("users")
+    kind = field()
+    day = Column(Date, index=True)
+    title = field()
+    shared = Column(Boolean, default=False)
+    details = Column(JSON, default=dict)
+    __table_args__ = (
+        Index(
+            "one_review",
+            "owner",
+            "day",
+            unique=True,
+            postgresql_where=text("kind='review'"),
+            sqlite_where=text("kind='review'"),
+        ),
+    )

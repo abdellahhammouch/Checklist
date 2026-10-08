@@ -99,3 +99,48 @@ def project(p: ProjectInput, db: DB, me: Me, pid: str | None = None):
     audit(db, me, "Project saved", item.id, item.shared)
     db.commit()
     return item.id
+
+
+class Details(Input):
+    description: str = ""
+    estimated_minutes: int | None = Field(None, gt=0, le=1440)
+    learning_method: Literal[
+        "theory", "implementation", "experiments", "explanation", ""
+    ] = ""
+    expected_result: str = ""
+    completion_criteria: list[str] = []
+    skills: list[str] = []
+    subtasks: list[str] = []
+    done: list[str] = []
+    resources: str = ""
+
+
+class Schedule(Input):
+    day: date
+    start: time
+    end: time
+    title: Title
+    priority: Priority = "medium"
+    category: str = "other"
+    project: str | None = None
+    shared: bool = False
+    details: Details = Details()
+    owner: str | None = None
+
+
+class Reflection(Input):
+    notes: str = ""
+    learned: str = ""
+    understanding: int | None = Field(None, ge=1, le=5)
+    explain: str = ""
+    independent: str = ""
+    assistance: str = ""
+    questions: str = ""
+    difficulties: str = ""
+
+
+class Update(Input):
+    status: statuses | None = None
+    timer: Literal["start", "pause", "stop"] | None = None
+    reflection: Reflection | None = None
+    actual_minutes: int | None = Field(None, ge=0, le=1440)

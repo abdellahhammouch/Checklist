@@ -202,3 +202,17 @@ def logout(request: Request, response: Response, db: DB):
     db.commit()
     response.delete_cookie(cookie, secure=secure, httponly=True)
     return True
+
+
+@api.post("/members/invite")
+def invite(p: Address, me: Admin, db: DB):
+    email = p.email.lower()
+    require(not db.query(User).filter_by(email=email).first(), "Already a member", 409)
+    token = issue(db, "invite", email)
+    audit(db, me, "Invitation created", "team")
+    db.commit()
+    return {"token": token}
+
+
+def revoke(db, u):
+    db.query(Grant).filter_by(owner=u.id).delete()

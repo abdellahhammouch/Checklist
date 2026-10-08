@@ -155,3 +155,21 @@ class Entry(Row, Base):
             sqlite_where=text("stopped IS NULL"),
         ),
     )
+
+
+class Blocker(Row, Base):
+    __tablename__ = "blockers"
+    owner = fk("users")
+    task = fk("tasks")
+    title = field()
+    shared = Column(Boolean, default=False)
+    status = field("Open")
+    details = Column(JSON, default=dict)
+    resolved = stamp()
+
+
+class Reply(Row, Base):
+    __tablename__ = "replies"
+    owner = fk("users")
+    blocker = fk("blockers")
+    message = field()

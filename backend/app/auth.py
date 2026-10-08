@@ -216,3 +216,37 @@ def invite(p: Address, me: Admin, db: DB):
 
 def revoke(db, u):
     db.query(Grant).filter_by(owner=u.id).delete()
+
+
+@api.post("/auth/{kind}", dependencies=[Depends(limit)])
+def redeem(
+    kind: Literal["invite", "reset", "password"],
+    p: Redeem | Change,
+    db: DB,
+    request: Request,
+):
+    if kind == "password":
+        u = current(request, db)
+        require(isinstance(p, Change) and verify(u, p.old), "Invalid credentials", 401)
+        revoke(db, u)
+    else:
+        require(isinstance(p, Redeem), "Token required", 422)
+        grant = check(db, p.token, kind, True)
+        if kind == "invite":
+            require(p.first.strip(), "First name required", 422)
+            team = db.get(Team, 1)
+            u = User(
+                email=grant.email,
+                first=p.first,
+                last=p.last,
+                preferences=team.defaults if team else {},
+            )
+            db.add(u)
+            db.delete(grant)
+        else:
+            u = db.get(User, grant.owner)
+            require(u.active)
+            revoke(db, u)
+    u.password = hasher.hash(p.password)
+    db.commit()
+    return True

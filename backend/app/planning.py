@@ -76,3 +76,26 @@ def projects(db: DB, me: Me):
         )
         for p in projects_for(db, me).order_by(Project.deadline)
     ]
+
+
+@api.post("/projects")
+@api.put("/projects/{pid}")
+def project(p: ProjectInput, db: DB, me: Me, pid: str | None = None):
+    item = db.get(Project, pid) if pid else Project(owner=me.id)
+    require(item and item.owner == me.id)
+    require(
+        not (p.start and p.deadline and p.start > p.deadline),
+        "Check project dates",
+        422,
+    )
+    for k, v in p.model_dump(exclude={"collaborators"}).items():
+        setattr(item, k, v)
+    db.add(item)
+    db.flush()
+    db.query(Membership).filter_by(project=item.id).delete()
+    for uid in set(p.collaborators):
+        require(db.get(User, uid))
+        db.add(Membership(owner=uid, project=item.id))
+    audit(db, me, "Project saved", item.id, item.shared)
+    db.commit()
+    return item.id

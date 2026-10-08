@@ -139,3 +139,19 @@ class Task(Row, Base):
         UniqueConstraint("owner", "day", "external"),
         Index("day_owner", "owner", "day"),
     )
+
+
+class Entry(Row, Base):
+    __tablename__ = "entries"
+    owner = fk("users")
+    task = fk("tasks")
+    stopped = stamp()
+    __table_args__ = (
+        Index(
+            "one_running",
+            "owner",
+            unique=True,
+            postgresql_where=text("stopped IS NULL"),
+            sqlite_where=text("stopped IS NULL"),
+        ),
+    )

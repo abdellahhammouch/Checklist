@@ -206,3 +206,25 @@ class Notice(Row, Base):
     read = stamp()
     archived = Column(Boolean, default=False)
     key = Column(String, unique=True)
+
+
+class Audit(Row, Base):
+    __tablename__ = "audit"
+    actor = fk("users")
+    action = field()
+    target = field()
+    shared = Column(Boolean, default=False)
+
+
+class Team(Base):
+    __tablename__ = "team"
+    id = Column(Integer, primary_key=True)
+    defaults = Column(JSON, default=dict)
+
+
+def data(row, *omit):
+    return {
+        c.name: getattr(row, c.name)
+        for c in row.__table__.columns
+        if c.name not in omit
+    }

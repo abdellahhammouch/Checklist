@@ -250,3 +250,17 @@ def redeem(
     u.password = hasher.hash(p.password)
     db.commit()
     return True
+
+
+@api.get("/users/me")
+def profile(me: Me):
+    return data(me, "password")
+
+
+@api.put("/users/me")
+def update(p: Profile, me: Me, db: DB):
+    for k, v in p.model_dump(mode="json").items():
+        setattr(me, k, v)
+    me.email = p.email.lower()
+    db.commit()
+    return True

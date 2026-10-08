@@ -67,3 +67,32 @@ class Row:
     id = Column(String, primary_key=True, default=lambda: str(uuid4()))
     created = stamp(default=now, nullable=False)
     updated = stamp(default=now, onupdate=now, nullable=False)
+
+
+class User(Row, Base):
+    __tablename__ = "users"
+    email = Column(String, unique=True, nullable=False)
+    password = field()
+    first = field()
+    last = field()
+    admin = Column(Boolean, nullable=False, default=False)
+    active = Column(Boolean, nullable=False, default=True)
+    zone = field("Africa/Casablanca")
+    language = field("en")
+    preferences = Column(JSON, default=dict)
+    templates = Column(JSON, default=dict)
+    targets = Column(JSON, default=dict)
+
+
+class Grant(Row, Base):
+    __tablename__ = "grants"
+    owner = fk("users", True)
+    email = field()
+    kind = field()
+    expires = stamp(nullable=False)
+
+
+class Rate(Base):
+    __tablename__ = "rates"
+    id = Column(String, primary_key=True)
+    count = Column(Integer)

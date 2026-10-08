@@ -274,3 +274,26 @@ def members(me: Me, db: DB):
         for u in rows
         if u.active or me.admin
     ]
+
+
+@api.put("/members/{uid}")
+def role(uid: str, p: Role, me: Admin, db: DB):
+    admins = (
+        db.query(User)
+        .filter_by(admin=True, active=True)
+        .order_by(User.id)
+        .with_for_update()
+        .all()
+    )
+    u = db.get(User, uid, with_for_update=True)
+    require(u)
+    require(
+        u not in admins or len(admins) > 1 or (p.admin and p.active),
+        "Keep at least one active administrator",
+        409,
+    )
+    u.admin, u.active = p.admin, p.active
+    revoke(db, u)
+    audit(db, me, f"Member active={p.active}, admin={p.admin}", uid)
+    db.commit()
+    return True

@@ -114,3 +114,28 @@ class Membership(Row, Base):
     owner = fk("users")
     project = fk("projects")
     __table_args__ = (UniqueConstraint("owner", "project"),)
+
+
+class Task(Row, Base):
+    __tablename__ = "tasks"
+    owner = fk("users")
+    creator = fk("users", delete="RESTRICT")
+    project = fk("projects", True, "SET NULL")
+    title = field()
+    day = Column(Date, nullable=False, index=True)
+    start = Column(Time, nullable=False)
+    end = Column(Time, nullable=False)
+    zone = field()
+    status = field("Pending")
+    priority = field("medium")
+    category = field("other")
+    shared = Column(Boolean, nullable=False, default=False)
+    details = Column(JSON, default=dict)
+    reflection = Column(JSON, default=dict)
+    correction = Column(Integer, default=0)
+    external = Column(String)
+    __table_args__ = (
+        CheckConstraint('"end" > start'),
+        UniqueConstraint("owner", "day", "external"),
+        Index("day_owner", "owner", "day"),
+    )

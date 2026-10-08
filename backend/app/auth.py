@@ -180,3 +180,25 @@ class Role(Input):
 
 def public(u):
     return data(u, "password", "preferences", "templates", "targets", "language")
+
+
+@api.post("/auth/login", dependencies=[Depends(limit)])
+def login(p: Login, db: DB, response: Response):
+    u = db.query(User).filter_by(email=p.email.lower()).first()
+    require(verify(u, p.password), "Invalid or expired credentials", 401)
+    token = issue(db, "session", u.email, u.id)
+    db.commit()
+    response.set_cookie(
+        cookie, token, secure=secure, httponly=True, samesite="lax", max_age=86400
+    )
+    return public(u)
+
+
+@api.post("/auth/logout")
+def logout(request: Request, response: Response, db: DB):
+    db.query(Grant).filter_by(
+        id=digest(request.cookies.get(cookie, "")), kind="session"
+    ).delete()
+    db.commit()
+    response.delete_cookie(cookie, secure=secure, httponly=True)
+    return True

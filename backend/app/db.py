@@ -193,3 +193,16 @@ class Record(Row, Base):
             sqlite_where=text("kind='review'"),
         ),
     )
+
+
+class Notice(Row, Base):
+    __tablename__ = "notices"
+    owner = fk("users")
+    sender = fk("users", True, "SET NULL")
+    title = field()
+    message = field()
+    kind = field()
+    target = field()
+    read = stamp()
+    archived = Column(Boolean, default=False)
+    key = Column(String, unique=True)

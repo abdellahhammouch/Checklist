@@ -39,3 +39,45 @@ def digest(value):
 
 def audit(db, user, action, target, shared=True):
     db.add(Audit(actor=user.id, action=action, target=target, shared=shared))
+
+
+def issue(db, kind, email, owner=None):
+    raw = secrets.token_urlsafe(32)
+    db.add(
+        Grant(
+            id=digest(raw),
+            email=email,
+            kind=kind,
+            owner=owner,
+            expires=now()
+            + timedelta(hours={"session": 24, "invite": 48, "reset": 1}[kind]),
+        )
+    )
+    return raw
+
+
+def check(db, key, kind, lock=False):
+    grant = db.get(Grant, digest(key), with_for_update=lock)
+    require(
+        grant and grant.kind == kind and utc(grant.expires) > now(),
+        "Invalid or expired credentials",
+        401,
+    )
+    return grant
+
+
+def current(request: Request, db: DB):
+    user = db.get(User, check(db, request.cookies.get(cookie, ""), "session").owner)
+    require(user and user.active, "Sign in required", 401)
+    return user
+
+
+Me = Annotated[User, Depends(current)]
+
+
+def admin(me: Me):
+    require(me.admin, "Administrator access required", 403)
+    return me
+
+
+Admin = Annotated[User, Depends(admin)]

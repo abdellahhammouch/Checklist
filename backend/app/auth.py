@@ -264,3 +264,13 @@ def update(p: Profile, me: Me, db: DB):
     me.email = p.email.lower()
     db.commit()
     return True
+
+
+@api.get("/members")
+def members(me: Me, db: DB):
+    rows = db.query(User).order_by(User.first).all()
+    return [
+        public(u) if me.admin else dict(id=u.id, first=u.first, last=u.last)
+        for u in rows
+        if u.active or me.admin
+    ]

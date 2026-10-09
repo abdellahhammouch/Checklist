@@ -64,3 +64,37 @@ class Template(Input):
 @api.get("/schedule-templates")
 def templates(me: Me):
     return me.templates or standard()
+
+
+@api.put("/schedule-templates")
+def save_template(p: Template, db: DB, me: Me):
+    target(db, me, me.id)
+    for i in range(7):
+        if i == 5 and p.start and not p.saturday:
+            continue
+        day = (p.start or date(2027, 1, 4)) + timedelta(days=i)
+        for line in p.days.get(str(i), "").splitlines():
+            if not line.strip():
+                continue
+            try:
+                start, end, category, title = line.split(maxsplit=3)
+                row = Schedule(
+                    day=day,
+                    start=time.fromisoformat(start),
+                    end=time.fromisoformat(end),
+                    title=title,
+                    category=category,
+                    shared=p.shared,
+                )
+            except ValueError:
+                require(False, "Use HH:MM HH:MM category title", 422)
+            validate(row, me.zone)
+            if p.start:
+                require(
+                    not conflict(db, me.id, row), f"Conflict on {day} at {start}", 409
+                )
+                apply(db, me, me, row)
+    if not p.start:
+        me.templates = p.days
+    db.commit()
+    return True

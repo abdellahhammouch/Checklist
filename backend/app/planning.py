@@ -356,3 +356,30 @@ def remove(tid: str, me: Me, db: DB):
     db.delete(t)
     db.commit()
     return True
+
+
+@api.post("/weekly-plans/copy")
+def copy(start: date, me: Me, db: DB):
+    target(db, me, me.id)
+    rows = (
+        visible(db, me)
+        .filter(Task.day.between(start - timedelta(days=7), start - timedelta(days=1)))
+        .all()
+    )
+    require(rows, "No tasks last week", 422)
+    for t in rows:
+        p = Schedule(
+            day=t.day + timedelta(days=7),
+            start=t.start,
+            end=t.end,
+            title=t.title,
+            details={**t.details, "done": []},
+            category=t.category,
+            priority=t.priority,
+            shared=t.shared,
+            project=t.project,
+        )
+        require(not conflict(db, me.id, p), "Week contains a conflict", 409)
+        apply(db, me, me, p)
+    db.commit()
+    return len(rows)

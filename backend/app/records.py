@@ -62,3 +62,13 @@ def save(p: Note, db: DB, me: Me, rid: str | None = None):
     audit(db, me, p.kind + " saved", r.id, r.shared)
     db.commit()
     return r.id
+
+
+@api.put("/targets")
+def targets(p: dict[str, int], db: DB, me: Me):
+    require(
+        all(0 <= v <= 100 for v in p.values()), "Use percentages from 0 to 100", 422
+    )
+    me.targets = p
+    db.commit()
+    return True

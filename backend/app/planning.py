@@ -144,3 +144,28 @@ class Update(Input):
     timer: Literal["start", "pause", "stop"] | None = None
     reflection: Reflection | None = None
     actual_minutes: int | None = Field(None, ge=0, le=1440)
+
+
+def instant(day, clock, tz):
+    local = datetime.combine(day, clock).replace(tzinfo=zone(tz))
+    value = local.astimezone(now().tzinfo)
+    require(
+        value.astimezone(zone(tz)).replace(tzinfo=None) == local.replace(tzinfo=None),
+        "Nonexistent local time",
+        422,
+    )
+    return value
+
+
+def validate(p, tz):
+    require(1900 <= p.day.year <= 2200, "Choose a year from 1900 to 2200", 422)
+    require(p.category in categories, "Unknown category", 422)
+    for t in (p.start, p.end):
+        require(
+            not (t.tzinfo or t.second or t.microsecond), "Use local HH:MM times", 422
+        )
+    require(
+        p.end > p.start and instant(p.day, p.end, tz) > instant(p.day, p.start, tz),
+        "End must follow start on the same day",
+        422,
+    )

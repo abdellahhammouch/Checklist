@@ -71,6 +71,7 @@ def health(db: DB):
 
 
 from . import planning as planning
+from . import team as team
 from . import templates as templates
 
 app.include_router(api)

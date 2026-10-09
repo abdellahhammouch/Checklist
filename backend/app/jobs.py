@@ -98,3 +98,116 @@ def resting(db, u, at, p):
         )
         .first()
     )
+
+
+def scan(db, at):
+    users = db.query(User).filter_by(active=True).all()
+    team = db.get(Team, 1)
+    settings = Preferences(**(team.defaults if team else {}))
+    prefs = {u.id: Preferences(**u.preferences) for u in users}
+    rest = {u.id: resting(db, u, at, prefs[u.id]) for u in users}
+
+    def deliver(user, kind, title, body, target, stamp):
+        if rest[user.id] or kind in prefs[user.id].disabled:
+            return
+        key = f"{user.id}/{target}/{kind}/{stamp}"
+        if db.query(Notice).filter_by(key=key).first():
+            return
+        try:
+            with db.begin_nested():
+                db.add(
+                    Notice(
+                        owner=user.id,
+                        kind=kind,
+                        title=title,
+                        message=body,
+                        target=target,
+                        key=key,
+                    )
+                )
+        except IntegrityError:
+            pass
+
+    for u in users:
+        local = at.astimezone(zone(u.zone))
+        day = local.date()
+        pref = prefs[u.id]
+        if not rest[u.id]:
+            db.query(Notice).filter_by(owner=u.id, kind="queued").update(
+                {"kind": "reminder", "archived": "reminder" in pref.disabled}
+            )
+        work = (
+            db.query(Task)
+            .filter(
+                Task.owner == u.id,
+                Task.day.between(day - timedelta(days=1), day + timedelta(days=1)),
+                Task.category != "break",
+                Task.status.notin_(["Cancelled", "Postponed"]),
+            )
+            .all()
+        )
+        if (
+            any(t.day == day for t in work)
+            and local.time() >= time(21, 30)
+            and not db.query(Record)
+            .filter_by(owner=u.id, kind="review", day=day, title="Submitted")
+            .first()
+        ):
+            deliver(
+                u,
+                "review",
+                "Daily review",
+                "Record what you learned today.",
+                "review",
+                day,
+            )
+        for project in db.query(Project).filter(
+            Project.owner == u.id,
+            Project.deadline.between(day, day + timedelta(days=1)),
+            Project.status.notin_(["Archived", "Delivered"]),
+        ):
+            deliver(
+                u,
+                "deadline",
+                "Deadline approaching",
+                project.title,
+                project.id,
+                project.deadline,
+            )
+        for t in work:
+            if t.status == "Completed":
+                continue
+            start = instant(t.day, t.start, t.zone)
+            end = instant(t.day, t.end, t.zone)
+            if t.status == "Pending" and start - timedelta(minutes=5) <= at < start:
+                deliver(u, "before", "Starting in five minutes", t.title, t.id, start)
+            if t.status == "Pending" and start <= at < min(
+                start + timedelta(minutes=5), end
+            ):
+                deliver(u, "start", "Ready to start?", t.title, t.id, start)
+            delay = end + timedelta(minutes=pref.delay)
+            if end <= at < delay:
+                deliver(u, "end", "Ready to update your task?", t.title, t.id, end)
+            if delay <= at < end + timedelta(days=1):
+                deliver(
+                    u,
+                    "late",
+                    "Need help or more time?",
+                    t.title + " · Adjust your plan if needed.",
+                    t.id,
+                    end,
+                )
+                if t.shared and pref.escalation and settings.escalation:
+                    for admin in users:
+                        if admin.admin and admin.id != u.id:
+                            deliver(
+                                admin,
+                                "late",
+                                "Check in with " + u.first,
+                                t.title,
+                                t.id,
+                                end,
+                            )
+    db.query(Rate).filter(Rate.id < str(int(at.timestamp() / 300) - 1) + ":").delete()
+    db.query(Grant).filter(Grant.expires < at).delete()
+    db.commit()

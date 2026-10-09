@@ -78,3 +78,23 @@ def read(nid: str, me: Me, db: DB, archive: bool = False):
             n.archived = True
     db.commit()
     return True
+
+
+def resting(db, u, at, p):
+    local = at.astimezone(zone(u.zone))
+    clock = local.time()
+    a, b = p.quiet_start, p.quiet_end
+    quiet = a <= clock < b if a <= b else clock >= a or clock < b
+    return (
+        quiet
+        or db.query(Task)
+        .filter(
+            Task.owner == u.id,
+            Task.day == local.date(),
+            Task.category == "break",
+            Task.status != "Cancelled",
+            Task.start <= clock,
+            Task.end > clock,
+        )
+        .first()
+    )

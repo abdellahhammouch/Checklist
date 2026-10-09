@@ -70,6 +70,7 @@ def health(db: DB):
     return {"ok": True}
 
 
+from . import jobs as jobs
 from . import planning as planning
 from . import team as team
 from . import templates as templates

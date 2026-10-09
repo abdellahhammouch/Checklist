@@ -169,3 +169,31 @@ def validate(p, tz):
         "End must follow start on the same day",
         422,
     )
+
+
+def target(db, me, uid):
+    require(not uid or uid == me.id or me.admin)
+    u = db.get(User, uid or me.id, with_for_update=True)
+    require(u and u.active)
+    return u
+
+
+def own(db, model, uid, me):
+    item = db.get(model, uid, with_for_update=True)
+    require(item and item.owner == me.id)
+    return item
+
+
+def conflict(db, uid, p, skip=None):
+    return (
+        db.query(Task)
+        .filter(
+            Task.owner == uid,
+            Task.day == p.day,
+            Task.start < p.end,
+            Task.end > p.start,
+            Task.id != skip,
+            Task.status.notin_(["Cancelled", "Postponed"]),
+        )
+        .first()
+    )

@@ -72,6 +72,7 @@ def health(db: DB):
 
 from . import jobs as jobs
 from . import planning as planning
+from . import records as records
 from . import team as team
 from . import templates as templates
 

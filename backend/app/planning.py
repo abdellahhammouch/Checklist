@@ -197,3 +197,39 @@ def conflict(db, uid, p, skip=None):
         )
         .first()
     )
+
+
+def apply(db, me, u, p, item=None):
+    validate(p, u.zone)
+    if p.project:
+        require(
+            projects_for(db, u).filter_by(id=p.project).first()
+            and projects_for(db, me).filter_by(id=p.project).first(),
+            "Add the assignee as a project collaborator first",
+            422,
+        )
+    new = item is None
+    if new:
+        item = Task(owner=u.id, creator=me.id)
+    for k, v in p.model_dump(exclude={"owner"}).items():
+        setattr(item, k, v)
+    item.zone = u.zone
+    if me.id != u.id:
+        item.shared = True
+    db.add(item)
+    db.flush()
+    audit(db, me, "Task assigned" if new else "Schedule changed", item.id, item.shared)
+    if (me.id != u.id or not new) and "schedule" not in u.preferences.get(
+        "disabled", []
+    ):
+        db.add(
+            Notice(
+                owner=u.id,
+                sender=me.id,
+                title="New assignment" if new else "Schedule changed",
+                message=f"{item.title} · {item.day} {item.start:%H:%M}",
+                target=item.id,
+                kind="schedule",
+            )
+        )
+    return item

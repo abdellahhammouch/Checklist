@@ -93,3 +93,17 @@ def logs(me: Admin, db: DB, offset: int = Query(0, ge=0)):
         .offset(offset)
         .limit(100)
     ]
+
+
+@api.get("/admin")
+def defaults(me: Admin, db: DB):
+    row = db.get(Team, 1)
+    return row.defaults if row else Preferences().model_dump(mode="json")
+
+
+@api.put("/admin")
+def configure(p: Preferences, me: Admin, db: DB):
+    db.merge(Team(id=1, defaults=p.model_dump(mode="json")))
+    audit(db, me, "Notification defaults changed", "team")
+    db.commit()
+    return True

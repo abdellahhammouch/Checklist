@@ -253,3 +253,32 @@ def save(
     result = apply(db, me, u, p, item)
     db.commit()
     return result.id
+
+
+def elapsed(task, entries):
+    return max(
+        0,
+        task.correction
+        + sum(
+            int((utc(e.stopped or now()) - utc(e.created)).total_seconds())
+            for e in entries
+        ),
+    )
+
+
+def describe(task, entries, private=True):
+    start = instant(task.day, task.start, task.zone)
+    end = instant(task.day, task.end, task.zone)
+    result = (
+        data(task) if private else data(task, "reflection", "correction", "external")
+    )
+    return dict(
+        **result,
+        overdue=end < now()
+        and task.status in ("Pending", "In progress", "Blocked")
+        and task.category != "break",
+        seconds=elapsed(task, entries),
+        running=any(not e.stopped for e in entries),
+        minutes=task.details.get("estimated_minutes")
+        or int((end - start).total_seconds() / 60),
+    )

@@ -233,3 +233,23 @@ def apply(db, me, u, p, item=None):
             )
         )
     return item
+
+
+@api.post("/tasks")
+@api.put("/tasks/{tid}")
+def save(
+    p: Schedule, me: Me, db: DB, tid: str | None = None, allow_overlap: bool = False
+):
+    u = target(db, me, p.owner)
+    item = own(db, Task, tid, me) if tid else None
+    require(not tid or u.id == me.id)
+    validate(p, u.zone)
+    overlap = conflict(db, u.id, p, tid)
+    require(
+        allow_overlap or not overlap,
+        "Time conflict. Enable overlap to save both tasks.",
+        409,
+    )
+    result = apply(db, me, u, p, item)
+    db.commit()
+    return result.id

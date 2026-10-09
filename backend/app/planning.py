@@ -347,3 +347,12 @@ def change(tid: str, p: Update, me: Me, db: DB):
     audit(db, me, "Task · " + t.status, tid, t.shared)
     db.commit()
     return True
+
+
+@api.delete("/tasks/{tid}")
+def remove(tid: str, me: Me, db: DB):
+    t = own(db, Task, tid, me)
+    audit(db, me, "Task deleted", tid, t.shared)
+    db.delete(t)
+    db.commit()
+    return True

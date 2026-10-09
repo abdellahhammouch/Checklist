@@ -314,3 +314,36 @@ def tasks(
     for e in db.query(Entry).filter(Entry.task.in_([t.id for t in rows])):
         entries.setdefault(e.task, []).append(e)
     return [describe(t, entries.get(t.id, []), not team) for t in rows]
+
+
+@api.patch("/tasks/{tid}")
+def change(tid: str, p: Update, me: Me, db: DB):
+    t = own(db, Task, tid, me)
+    entries = db.query(Entry).filter_by(task=tid).all()
+    active = next((e for e in entries if not e.stopped), None)
+    if p.timer == "start":
+        require(
+            p.status in (None, "In progress"), "Starting requires an active task", 422
+        )
+        require(
+            not db.query(Entry).filter_by(owner=me.id, stopped=None).first(),
+            "Pause the running timer first",
+            409,
+        )
+        db.add(Entry(owner=me.id, task=tid))
+        t.status = "In progress"
+    elif active and (p.timer or (p.status and p.status != "In progress")):
+        active.stopped = now()
+    if p.status:
+        t.status = p.status
+    if p.reflection:
+        t.reflection = p.reflection.model_dump()
+    if p.actual_minutes is not None:
+        t.correction = p.actual_minutes * 60 - sum(
+            int((utc(e.stopped or now()) - utc(e.created)).total_seconds())
+            for e in entries
+        )
+    t.updated = now()
+    audit(db, me, "Task · " + t.status, tid, t.shared)
+    db.commit()
+    return True

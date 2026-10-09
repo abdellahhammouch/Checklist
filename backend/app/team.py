@@ -47,3 +47,20 @@ def problems(me: Me, db: DB, team: bool = False):
         )
         for b in q.order_by(Blocker.updated.desc())
     ]
+
+
+@api.post("/blockers")
+def report(p: Problem, me: Me, db: DB):
+    t = own(db, Task, p.task, me)
+    b = Blocker(owner=me.id, **p.model_dump())
+    db.add(b)
+    t.status = "Blocked"
+    db.query(Entry).filter_by(task=t.id, stopped=None).update({"stopped": now()})
+    db.flush()
+    if p.shared:
+        for u in db.query(User).filter_by(admin=True, active=True):
+            if u.id != me.id:
+                send(db, me, u, "blocker", "Help requested", b.title, b.id)
+    audit(db, me, "Blocker reported", b.id, p.shared)
+    db.commit()
+    return b.id

@@ -52,3 +52,15 @@ def standard():
 13:00 13:30 french French"""
     days["6"] = ""
     return days
+
+
+class Template(Input):
+    days: dict[str, str]
+    start: date | None = None
+    saturday: bool = False
+    shared: bool = False
+
+
+@api.get("/schedule-templates")
+def templates(me: Me):
+    return me.templates or standard()

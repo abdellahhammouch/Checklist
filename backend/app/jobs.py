@@ -211,3 +211,9 @@ def scan(db, at):
     db.query(Rate).filter(Rate.id < str(int(at.timestamp() / 300) - 1) + ":").delete()
     db.query(Grant).filter(Grant.expires < at).delete()
     db.commit()
+
+
+@app.task(name="hub.scan")
+def reminders():
+    with Session() as db:
+        scan(db, now())

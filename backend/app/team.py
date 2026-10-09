@@ -64,3 +64,20 @@ def report(p: Problem, me: Me, db: DB):
     audit(db, me, "Blocker reported", b.id, p.shared)
     db.commit()
     return b.id
+
+
+@api.post("/blockers/{bid}")
+def respond(bid: str, p: Response, me: Me, db: DB):
+    b = db.get(Blocker, bid, with_for_update=True)
+    require(b and (b.owner == me.id or (b.shared and me.admin)))
+    b.status = p.status
+    b.updated = now()
+    b.resolved = now() if b.status in ("Resolved", "Dismissed") else None
+    db.add(Reply(owner=me.id, blocker=bid, message=p.status + " · " + p.message))
+    if me.id != b.owner:
+        send(
+            db, me, db.get(User, b.owner), "blocker", "Blocker response", p.message, bid
+        )
+    audit(db, me, "Blocker " + p.status, b.id, b.shared)
+    db.commit()
+    return True

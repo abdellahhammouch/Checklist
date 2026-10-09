@@ -51,3 +51,30 @@ def message(p: Message, me: Admin, db: DB):
     audit(db, me, "Sent " + p.kind, p.recipient or "team")
     db.commit()
     return True
+
+
+@api.get("/notifications")
+def inbox(me: Me, db: DB):
+    return [
+        data(n, "key")
+        for n in db.query(Notice)
+        .filter_by(owner=me.id, archived=False)
+        .filter(Notice.kind != "queued")
+        .order_by(Notice.created.desc())
+    ]
+
+
+@api.patch("/notifications/{nid}")
+def read(nid: str, me: Me, db: DB, archive: bool = False):
+    if nid == "all":
+        db.query(Notice).filter(Notice.kind != "queued").filter_by(
+            owner=me.id, read=None
+        ).update({"read": now()})
+    else:
+        n = own(db, Notice, nid, me)
+        if not n.read:
+            n.read = now()
+        if archive:
+            n.archived = True
+    db.commit()
+    return True

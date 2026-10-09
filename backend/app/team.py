@@ -81,3 +81,15 @@ def respond(bid: str, p: Response, me: Me, db: DB):
     audit(db, me, "Blocker " + p.status, b.id, b.shared)
     db.commit()
     return True
+
+
+@api.get("/audit-logs")
+def logs(me: Admin, db: DB, offset: int = Query(0, ge=0)):
+    return [
+        data(a)
+        for a in db.query(Audit)
+        .filter_by(shared=True)
+        .order_by(Audit.created.desc())
+        .offset(offset)
+        .limit(100)
+    ]

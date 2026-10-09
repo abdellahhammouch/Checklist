@@ -282,3 +282,35 @@ def describe(task, entries, private=True):
         minutes=task.details.get("estimated_minutes")
         or int((end - start).total_seconds() / 60),
     )
+
+
+def visible(db, me, team=False):
+    require(not team or me.admin, "Administrator access required", 403)
+    return db.query(Task).filter(Task.shared if team else Task.owner == me.id)
+
+
+@api.get("/tasks")
+def tasks(
+    me: Me,
+    db: DB,
+    start: date,
+    end: date,
+    team: bool = False,
+    owner: str | None = None,
+    project: str | None = None,
+    status: statuses | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(500, ge=1, le=1000),
+):
+    q = visible(db, me, team).filter(Task.day.between(start, end))
+    if owner:
+        q = q.filter_by(owner=owner)
+    if project:
+        q = q.filter_by(project=project)
+    if status:
+        q = q.filter_by(status=status)
+    rows = q.order_by(Task.day, Task.start, Task.id).offset(offset).limit(limit).all()
+    entries = {}
+    for e in db.query(Entry).filter(Entry.task.in_([t.id for t in rows])):
+        entries.setdefault(e.task, []).append(e)
+    return [describe(t, entries.get(t.id, []), not team) for t in rows]

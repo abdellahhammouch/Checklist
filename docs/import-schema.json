@@ -1,0 +1,342 @@
+{
+  "$defs": {
+    "Daily": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "timezone": {
+          "maxLength": 12000,
+          "title": "Timezone",
+          "type": "string"
+        },
+        "project_name": {
+          "default": "",
+          "maxLength": 12000,
+          "title": "Project Name",
+          "type": "string"
+        },
+        "learning_objectives": {
+          "default": [],
+          "items": {
+            "maxLength": 180,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Learning Objectives",
+          "type": "array"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/PlanTask"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Tasks",
+          "type": "array"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "plan_type": {
+          "const": "daily",
+          "title": "Plan Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "date",
+        "timezone",
+        "tasks",
+        "schema_version",
+        "plan_type"
+      ],
+      "title": "Daily",
+      "type": "object"
+    },
+    "Day": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "format": "date",
+          "title": "Date",
+          "type": "string"
+        },
+        "timezone": {
+          "maxLength": 12000,
+          "title": "Timezone",
+          "type": "string"
+        },
+        "project_name": {
+          "default": "",
+          "maxLength": 12000,
+          "title": "Project Name",
+          "type": "string"
+        },
+        "learning_objectives": {
+          "default": [],
+          "items": {
+            "maxLength": 180,
+            "minLength": 1,
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Learning Objectives",
+          "type": "array"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/PlanTask"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Tasks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "date",
+        "timezone",
+        "tasks"
+      ],
+      "title": "Day",
+      "type": "object"
+    },
+    "PlanTask": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "default": "",
+          "maxLength": 12000,
+          "title": "Description",
+          "type": "string"
+        },
+        "estimated_minutes": {
+          "exclusiveMinimum": 0,
+          "maximum": 1440,
+          "title": "Estimated Minutes",
+          "type": "integer"
+        },
+        "learning_method": {
+          "default": "",
+          "enum": [
+            "theory",
+            "implementation",
+            "experiments",
+            "explanation",
+            ""
+          ],
+          "title": "Learning Method",
+          "type": "string"
+        },
+        "expected_result": {
+          "default": "",
+          "maxLength": 12000,
+          "title": "Expected Result",
+          "type": "string"
+        },
+        "completion_criteria": {
+          "default": [],
+          "items": {
+            "maxLength": 12000,
+            "type": "string"
+          },
+          "title": "Completion Criteria",
+          "type": "array"
+        },
+        "skills": {
+          "default": [],
+          "items": {
+            "maxLength": 12000,
+            "type": "string"
+          },
+          "title": "Skills",
+          "type": "array"
+        },
+        "subtasks": {
+          "default": [],
+          "items": {
+            "maxLength": 12000,
+            "type": "string"
+          },
+          "title": "Subtasks",
+          "type": "array"
+        },
+        "done": {
+          "default": [],
+          "items": {
+            "maxLength": 12000,
+            "type": "string"
+          },
+          "title": "Done",
+          "type": "array"
+        },
+        "resources": {
+          "default": "",
+          "maxLength": 12000,
+          "title": "Resources",
+          "type": "string"
+        },
+        "external_id": {
+          "maxLength": 180,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "External Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 180,
+          "minLength": 1,
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "start_time": {
+          "format": "time",
+          "title": "Start Time",
+          "type": "string"
+        },
+        "end_time": {
+          "format": "time",
+          "title": "End Time",
+          "type": "string"
+        },
+        "category": {
+          "maxLength": 12000,
+          "title": "Category",
+          "type": "string"
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "title": "Priority",
+          "type": "string"
+        }
+      },
+      "required": [
+        "estimated_minutes",
+        "external_id",
+        "title",
+        "start_time",
+        "end_time",
+        "category",
+        "priority"
+      ],
+      "title": "PlanTask",
+      "type": "object"
+    },
+    "Weekly": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "plan_type": {
+          "const": "weekly",
+          "title": "Plan Type",
+          "type": "string"
+        },
+        "days": {
+          "items": {
+            "$ref": "#/$defs/Day"
+          },
+          "maxItems": 7,
+          "minItems": 1,
+          "title": "Days",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "plan_type",
+        "days"
+      ],
+      "title": "Weekly",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "plan": {
+      "discriminator": {
+        "mapping": {
+          "daily": "#/$defs/Daily",
+          "weekly": "#/$defs/Weekly"
+        },
+        "propertyName": "plan_type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Daily"
+        },
+        {
+          "$ref": "#/$defs/Weekly"
+        }
+      ],
+      "title": "Plan"
+    },
+    "owner": {
+      "anyOf": [
+        {
+          "maxLength": 12000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Owner"
+    },
+    "project": {
+      "anyOf": [
+        {
+          "maxLength": 12000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Project"
+    },
+    "shared": {
+      "default": false,
+      "title": "Shared",
+      "type": "boolean"
+    },
+    "mode": {
+      "default": "merge",
+      "enum": [
+        "merge",
+        "skip",
+        "replace"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "confirm": {
+      "default": false,
+      "title": "Confirm",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "plan"
+  ],
+  "title": "Import",
+  "type": "object"
+}

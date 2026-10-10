@@ -24,3 +24,57 @@ export function Empty({ children }: { children: ReactNode }) {
     </div>
   );
 }
+export function Field({
+  id,
+  label,
+  v = "",
+  type = "text",
+  options,
+  required = false,
+  children,
+}: {
+  id: string;
+  label?: string;
+  v?: string | number;
+  type?: string;
+  options?: string[];
+  required?: boolean;
+  children?: ReactNode;
+}) {
+  const props = { name: id, defaultValue: v ?? "", required };
+  return (
+    <label>
+      {label || clean(id)}
+      {options || children ? (
+        <select {...props}>
+          {children}
+          {options?.map((s) => (
+            <option key={s} value={s}>
+              {clean(s)}
+            </option>
+          ))}
+        </select>
+      ) : type === "area" ? (
+        <textarea {...props} />
+      ) : (
+        <input type={type} {...props} />
+      )}
+    </label>
+  );
+}
+export function Check({
+  id,
+  label,
+  on,
+}: {
+  id: string;
+  label?: string;
+  on?: boolean;
+}) {
+  return (
+    <label className="check">
+      <input type="checkbox" name={id} defaultChecked={on} />
+      {label || clean(id)}
+    </label>
+  );
+}

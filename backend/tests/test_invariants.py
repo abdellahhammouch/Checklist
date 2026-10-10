@@ -74,3 +74,27 @@ def test_weekly_rollback(client):
     p["days"][1]["tasks"][0]["end_time"] = "10:30"
     assert client.post(path + "imports", json=dict(plan=p, confirm=True)).is_success
     assert len(client.get(url).json()) == 2
+
+
+def test_member_isolation(client):
+    c = student()
+    uid = c.get(path + "users/me").json()["id"]
+    tid = client.post(base, json=task).json()
+    assert c.delete(base + "/" + tid).status_code == 404
+    assert (
+        c.post(
+            path + "notifications",
+            json={"kind": "announcement", "title": "x", "message": "x"},
+        ).status_code
+        == 403
+    )
+    assert (
+        c.post(
+            base, json={**task, "owner": client.get(path + "users/me").json()["id"]}
+        ).status_code
+        == 404
+    )
+    assert client.put(
+        path + "members/" + uid, json={"admin": False, "active": False}
+    ).is_success
+    assert c.get(path + "users/me").status_code == 401

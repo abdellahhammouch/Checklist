@@ -1,0 +1,104 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { type Context } from "./Planning";
+import { Field, Check, Modal, run, Empty } from "./ui";
+import { api } from "./api";
+import {
+  type Prefs,
+  type Task,
+  type User,
+  type Block,
+  type Notice,
+  stats,
+  name,
+  value,
+  details,
+} from "./model";
+export function Avatar({ u }: { u: User }) {
+  return (
+    <i className="avatar">
+      {u.first[0]}
+      {u.last?.[0]}
+    </i>
+  );
+}
+export const stamp = (s: string, me: User) =>
+  new Date(s).toLocaleString("en-GB", {
+    timeZone: me.zone,
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+export function Members({ ctx }: { ctx: Context }) {
+  const [link, set] = useState(""),
+    [open, show] = useState(false);
+  return (
+    <>
+      <button className="primary" onClick={() => show(true)}>
+        Invite collaborator
+      </button>
+      {open && (
+        <Modal
+          title="Invite collaborator"
+          close={() => show(false)}
+          submit="Create invitation"
+          save={async (f) => {
+            const { token } = await api<{ token: string }>(
+              "members/invite",
+              "POST",
+              { email: value(f, "email") },
+            );
+            set(location.origin + "/login#invite=" + token);
+          }}
+        >
+          <Field id="email" type="email" required />
+        </Modal>
+      )}
+      {link && (
+        <section>
+          <label>
+            Private invitation link · expires in 48 hours
+            <input readOnly value={link} onFocus={(e) => e.target.select()} />
+          </label>
+          <button onClick={() => set("")}>Dismiss</button>
+        </section>
+      )}
+      {ctx.members.map((u) => (
+        <section key={u.id} className="between">
+          <div className="row">
+            <Avatar u={u} />
+            <div>
+              <h3>{name(u)}</h3>
+              <p>
+                {u.email} · {u.admin ? "Administrator" : "Collaborator"} ·{" "}
+                {u.active ? "Active" : "Inactive"}
+              </p>
+            </div>
+          </div>
+          <div className="row">
+            {["admin", "active"].map((k) => (
+              <button
+                key={k}
+                onClick={() => {
+                  if (confirm("Change membership and revoke sessions?"))
+                    void run("members/" + u.id, "PUT", {
+                      admin: u.admin,
+                      active: u.active,
+                      [k]: !u[k as "active" | "admin"],
+                    });
+                }}
+              >
+                {k === "admin"
+                  ? u.admin
+                    ? "Demote"
+                    : "Promote"
+                  : u.active
+                    ? "Deactivate"
+                    : "Activate"}
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}

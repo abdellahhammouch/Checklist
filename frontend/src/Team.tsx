@@ -102,3 +102,54 @@ export function Members({ ctx }: { ctx: Context }) {
     </>
   );
 }
+export function Compose({
+  ctx,
+  recipient,
+  close,
+  kind,
+}: {
+  ctx: Context;
+  recipient: string;
+  close: () => void;
+  kind: string;
+}) {
+  return (
+    <Modal
+      title="Send a message"
+      close={close}
+      submit="Send"
+      save={(f) =>
+        api("notifications", "POST", {
+          ...details(f, ["title", "message", "kind", "target"]),
+          recipient: value(f, "recipient") || null,
+        })
+      }
+    >
+      <Field id="recipient" v={recipient}>
+        <option value="">All active members</option>
+        {ctx.members
+          .filter((m) => m.active)
+          .map((m) => (
+            <option key={m.id} value={m.id}>
+              {name(m)}
+            </option>
+          ))}
+      </Field>
+      <Field
+        id="kind"
+        v={kind}
+        options={[
+          "announcement",
+          "reminder",
+          "update",
+          "help",
+          "encouragement",
+          "proposal",
+        ]}
+      />
+      <Field id="title" required />
+      <Field id="message" type="area" required />
+      <Field id="target" label="Related project or task (optional)" />
+    </Modal>
+  );
+}

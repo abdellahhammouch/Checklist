@@ -36,3 +36,37 @@ export interface Project extends Item {
   deadline: string;
   start: string;
 }
+export interface Task extends Omit<Item, "details"> {
+  start: string;
+  end: string;
+  zone: string;
+  priority: string;
+  category: string;
+  minutes: number;
+  seconds: number;
+  running: boolean;
+  overdue: boolean;
+  project: string;
+  creator: string;
+  details: {
+    description: string;
+    skills: string[];
+    completion_criteria: string[];
+    expected_result: string;
+    subtasks: string[];
+    done: string[];
+    resources: string;
+    learning_method: string;
+  };
+  reflection?: Record<string, string>;
+}
+export interface Notice extends Item {
+  message: string;
+  sender: string;
+  read: string;
+  target: string;
+}
+export interface Block extends Item {
+  task: string;
+  replies: { message: string; owner: string; created: string }[];
+}

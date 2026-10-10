@@ -26,3 +26,24 @@ def test_template_and_copy(client):
         client.get(base + "?start=2027-01-11&end=2027-01-11").json()[0]["status"]
         == "Pending"
     )
+
+
+def test_clock_change_and_quiet(client):
+    z = "Africa/Casablanca"
+    assert instant(date(2025, 3, 5), time(9), z).hour == 9
+    assert instant(date(2025, 5, 5), time(9), z).hour == 8
+    assert (
+        client.post(
+            base, json={**task, "day": "2025-04-06", "start": "02:30", "end": "03:30"}
+        ).status_code
+        == 422
+    )
+    with Session() as db:
+        u = db.query(User).one()
+        u.preferences = {"quiet_start": "06:00", "quiet_end": "12:00"}
+        db.add(Notice(owner=u.id, kind="queued", title="Manual"))
+        db.commit()
+        scan(db, datetime(2025, 1, 1, 9, tzinfo=UTC))
+        assert not client.get(path + "notifications").json()
+        scan(db, datetime(2025, 1, 1, 12, tzinfo=UTC))
+        assert client.get(path + "notifications").json()[0]["kind"] == "reminder"

@@ -96,3 +96,22 @@ export const pretty = (d: string) =>
     month: "short",
     day: "numeric",
   });
+export function stats(tasks: Task[]) {
+  const work = tasks.filter(
+    (t) => t.category !== "break" && t.status !== "Cancelled",
+  );
+  const count = (s: string) => work.filter((t) => t.status === s).length;
+  const total = work.length,
+    done = count("Completed");
+  return {
+    total,
+    done,
+    remaining: total - done,
+    blocked: count("Blocked"),
+    postponed: count("Postponed"),
+    overdue: work.filter((t) => t.overdue).length,
+    planned: work.reduce((a, t) => a + t.minutes, 0),
+    actual: Math.round(work.reduce((a, t) => a + t.seconds, 0) / 60),
+    percent: total ? Math.round((100 * done) / total) : 0,
+  };
+}

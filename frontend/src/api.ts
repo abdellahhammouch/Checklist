@@ -23,3 +23,31 @@ export async function api<T = unknown>(
     throw Error(value?.detail || "Request failed. Check your connection.");
   return value;
 }
+export const personal = [
+  "Overview",
+  "My Day",
+  "Weekly Planner",
+  "My Projects",
+  "My Tasks",
+  "Calendar",
+  "Learning Goals",
+  "Daily Reviews",
+  "Analytics",
+  "Notifications",
+  "Import / Export",
+  "Settings",
+];
+export const team = [
+  "Team Overview",
+  "Members",
+  "Team Schedule",
+  "Member Progress",
+  "Blockers",
+  "Shared Objectives",
+  "Announcements",
+  "Team Analytics",
+  "Administration Settings",
+  "Activity Logs",
+];
+export const slug = (v: string) =>
+  "/" + v.toLowerCase().replace(/[^a-z]+/g, "-");

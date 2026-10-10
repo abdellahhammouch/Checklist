@@ -60,3 +60,17 @@ def test_reset_and_revocation(client):
     assert client.get(path + "users/me").status_code == 401
     with Session() as db:
         assert not db.query(Grant).count()
+
+
+def test_weekly_rollback(client):
+    p = json.loads(Path("../docs/weekly.json").read_text())
+    p["days"][1]["tasks"][0]["end_time"] = "09:02"
+    assert (
+        client.post(path + "imports", json=dict(plan=p, confirm=True)).status_code
+        == 422
+    )
+    url = base + "?start=2027-01-04&end=2027-01-06"
+    assert client.get(url).json() == []
+    p["days"][1]["tasks"][0]["end_time"] = "10:30"
+    assert client.post(path + "imports", json=dict(plan=p, confirm=True)).is_success
+    assert len(client.get(url).json()) == 2

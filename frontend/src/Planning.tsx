@@ -531,3 +531,25 @@ export function Timeline({
     </>
   );
 }
+export function Metrics({ tasks }: { tasks: Task[] }) {
+  const s = stats(tasks);
+  return (
+    <div className="metrics">
+      {(
+        [
+          ["Completed", s.done + " / " + s.total, CheckCircle2],
+          ["Remaining", s.remaining, ArrowRight],
+          ["Blocked", s.blocked, Flag],
+          ["Overdue", s.overdue, Clock3],
+        ] as const
+      ).map(([title, n, Icon]) => (
+        <section key={String(title)}>
+          <span>
+            <Icon /> {String(title)}
+          </span>
+          <strong>{String(n)}</strong>
+        </section>
+      ))}
+    </div>
+  );
+}

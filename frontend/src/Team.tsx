@@ -196,3 +196,66 @@ export function Notifications({
     </>
   );
 }
+export function Report({
+  tasks,
+  task,
+  close,
+}: {
+  tasks: Task[];
+  task?: Task;
+  close: () => void;
+}) {
+  return (
+    <Modal
+      title="Report blocker"
+      close={close}
+      submit="Report blocker"
+      save={(f) =>
+        api("blockers", "POST", {
+          task: value(f, "task"),
+          title: value(f, "title"),
+          shared: f.has("shared"),
+          details: details(f, [
+            "description",
+            "severity",
+            "category",
+            "attempts",
+            "code",
+            "resource",
+          ]),
+        })
+      }
+    >
+      <Field id="task" required v={task?.id}>
+        {tasks.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.day} · {t.title}
+          </option>
+        ))}
+      </Field>
+      <Field id="title" required />
+      <Field id="description" type="area" required />
+      <Field
+        id="category"
+        options={[
+          "Technical error",
+          "Missing knowledge",
+          "Unclear requirements",
+          "Dependency issue",
+          "Environment problem",
+          "Time estimation problem",
+          "Collaboration issue",
+          "Other",
+        ]}
+      />
+      <Field id="severity" options={["Low", "Medium", "High", "Critical"]} />
+      <Field id="attempts" type="area" />
+      <Field id="code" type="area" />
+      <Field id="resource" type="url" />
+      <Check
+        id="shared"
+        label="Request assistance and share this report with administrators"
+      />
+    </Modal>
+  );
+}

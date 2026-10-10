@@ -153,3 +153,46 @@ export function Compose({
     </Modal>
   );
 }
+export function Notifications({
+  items,
+  ctx,
+}: {
+  items: Notice[];
+  ctx: Context;
+}) {
+  return (
+    <>
+      <button onClick={() => run("notifications/all", "PATCH")}>
+        Mark all read
+      </button>
+      {!items.length && <Empty>Your inbox is clear.</Empty>}
+      {items.map((n) => (
+        <section key={n.id}>
+          <div className="between">
+            <h3>{n.title}</h3>
+            <small>{n.read ? "Read" : "Unread"}</small>
+          </div>
+          <p>{n.message}</p>
+          <small>
+            {name(ctx.members.find((u) => u.id === n.sender))} · {n.kind} ·{" "}
+            {stamp(n.created, ctx.me)} {n.target}
+          </small>
+          <div className="row">
+            {!n.read && (
+              <button onClick={() => run("notifications/" + n.id, "PATCH")}>
+                Mark read
+              </button>
+            )}
+            <button
+              onClick={() =>
+                run("notifications/" + n.id + "?archive=true", "PATCH")
+              }
+            >
+              Archive
+            </button>
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}

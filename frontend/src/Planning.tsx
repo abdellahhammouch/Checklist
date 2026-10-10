@@ -263,3 +263,39 @@ export function TaskForm({
     </Modal>
   );
 }
+const notes = [
+  "notes",
+  "learned",
+  "explain",
+  "independent",
+  "assistance",
+  "questions",
+  "difficulties",
+];
+function Timer({ task }: { task: Task }) {
+  const [delta, set] = useState(0);
+  useEffect(() => {
+    set(0);
+    if (task.running) {
+      const start = Date.now();
+      const id = setInterval(
+        () => set(Math.floor((Date.now() - start) / 1000)),
+        1000,
+      );
+      return () => clearInterval(id);
+    }
+  }, [task.seconds, task.running]);
+  return (
+    <span>
+      <Clock3 size={14} />{" "}
+      {[
+        Math.floor((task.seconds + delta) / 3600),
+        Math.floor((task.seconds + delta) / 60) % 60,
+        (task.seconds + delta) % 60,
+      ]
+        .map((x) => String(x).padStart(2, "0"))
+        .join(":")}{" "}
+      / {duration(task.minutes)}
+    </span>
+  );
+}

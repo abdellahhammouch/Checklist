@@ -115,3 +115,16 @@ export function stats(tasks: Task[]) {
     percent: total ? Math.round((100 * done) / total) : 0,
   };
 }
+export const duration = (m: number) =>
+  m < 60 ? m + "m" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+export const name = (u?: User) => (u ? u.first + " " + u.last : "System");
+export const lines = (s?: string) =>
+  s
+    ?.split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean) ?? [];
+export const value = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+export const details = (f: FormData, keys: string[]) =>
+  Object.fromEntries(keys.map((k) => [k, value(f, k)]));
+export const clean = (k: string) =>
+  k.replaceAll("_", " ").replace(/^./, (s) => s.toUpperCase());

@@ -78,3 +78,62 @@ export function Check({
     </label>
   );
 }
+export function Modal({
+  title,
+  close,
+  save,
+  submit = "Save",
+  children,
+}: {
+  title: string;
+  close: () => void;
+  save?: (f: FormData) => Promise<unknown>;
+  submit?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [busy, set] = useState(false),
+    [error, fail] = useState("");
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} onCancel={close}>
+      <div className="between">
+        <h2>{title}</h2>
+        <button aria-label="Close" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!save || busy) return;
+          set(true);
+          try {
+            await save(new FormData(e.currentTarget));
+            await cache.invalidateQueries();
+            close();
+            toast("Saved");
+          } catch (e) {
+            fail((e as Error).message);
+          } finally {
+            set(false);
+          }
+        }}
+      >
+        {children}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {save && (
+          <button disabled={busy} className="primary">
+            {submit}
+          </button>
+        )}
+      </form>
+    </dialog>
+  );
+}

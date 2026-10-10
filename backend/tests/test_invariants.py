@@ -47,3 +47,16 @@ def test_clock_change_and_quiet(client):
         assert not client.get(path + "notifications").json()
         scan(db, datetime(2025, 1, 1, 12, tzinfo=UTC))
         assert client.get(path + "notifications").json()[0]["kind"] == "reminder"
+
+
+def test_reset_and_revocation(client):
+    with Session() as db:
+        u = db.query(User).one()
+        token = issue(db, "reset", u.email, u.id)
+        db.commit()
+    body = {"token": token, "password": "changed-for-test"}
+    assert client.post(path + "auth/reset", json=body).is_success
+    assert client.post(path + "auth/reset", json=body).status_code == 401
+    assert client.get(path + "users/me").status_code == 401
+    with Session() as db:
+        assert not db.query(Grant).count()

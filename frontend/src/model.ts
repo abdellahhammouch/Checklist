@@ -70,3 +70,16 @@ export interface Block extends Item {
   task: string;
   replies: { message: string; owner: string; created: string }[];
 }
+export const categories =
+  "project_development theory mathematics machine_learning deep_learning generative_ai software_engineering data_engineering mlops testing debugging research documentation english french code_review portfolio interview_preparation meeting break other".split(
+    " ",
+  );
+export const priorities = ["low", "medium", "high", "critical"];
+export const statuses = [
+  "Pending",
+  "In progress",
+  "Completed",
+  "Blocked",
+  "Postponed",
+  "Cancelled",
+];

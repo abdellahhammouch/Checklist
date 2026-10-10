@@ -299,3 +299,235 @@ function Timer({ task }: { task: Task }) {
     </span>
   );
 }
+export function Timeline({
+  tasks,
+  ctx,
+  dates = false,
+  report,
+}: {
+  tasks: Task[];
+  ctx: Context;
+  dates?: boolean;
+  report: (t: Task) => void;
+}) {
+  const [modal, show] = useState<{ mode: string; t: Task }>();
+  const close = () => show(undefined),
+    t = modal?.t;
+  return (
+    <>
+      {!tasks.length && <Empty>No tasks scheduled here yet.</Empty>}
+      {tasks.map((task) => {
+        const update = (body: object) => run("tasks/" + task.id, "PATCH", body);
+        const done = task.status === "Completed",
+          own = task.owner === ctx.me.id;
+        return (
+          <div className="slot" key={task.id}>
+            <div className="time">
+              {dates && <small>{pretty(task.day)}</small>}
+              {task.start.slice(0, 5)}
+              <small>{task.end.slice(0, 5)}</small>
+            </div>
+            <article className={task.running ? "running" : ""}>
+              <div className="between">
+                <div className="row">
+                  <input
+                    disabled={!own}
+                    aria-label={"Complete " + task.title}
+                    type="checkbox"
+                    checked={done}
+                    onChange={() =>
+                      update({ status: done ? "Pending" : "Completed" })
+                    }
+                  />
+                  <button
+                    className="taskTitle"
+                    onClick={() => show({ mode: "view", t: task })}
+                  >
+                    {task.title}
+                  </button>
+                </div>
+                <div className="row">
+                  {task.overdue && <small className="orange">Overdue</small>}
+                  <small className={"badge " + task.status.split(" ")[0]}>
+                    {task.status}
+                  </small>
+                  {own && (
+                    <button
+                      aria-label={"Actions for " + task.title}
+                      onClick={() => show({ mode: "actions", t: task })}
+                    >
+                      <Ellipsis />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="row meta">
+                {ctx.team && (
+                  <b>
+                    {name(ctx.members.find((m) => m.id === task.owner))} ·{" "}
+                    {task.zone}
+                  </b>
+                )}
+                {ctx.projects.find((p) => p.id === task.project)?.title}{" "}
+                <span>{task.category.replaceAll("_", " ")}</span>
+                <Timer task={task} />
+                <span>
+                  <Flag size={13} />
+                  {task.priority}
+                </span>
+                {own && !done && task.status !== "Cancelled" && (
+                  <>
+                    <button
+                      onClick={() =>
+                        update({ timer: task.running ? "pause" : "start" })
+                      }
+                    >
+                      {task.running ? <Pause /> : <Play />}
+                      {task.running
+                        ? "Pause"
+                        : task.seconds
+                          ? "Resume"
+                          : "Start"}
+                    </button>
+                    {task.running && (
+                      <button
+                        onClick={() =>
+                          update({ timer: "stop", status: "Pending" })
+                        }
+                      >
+                        <Square />
+                        Stop
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            </article>
+          </div>
+        );
+      })}
+      {t && modal?.mode === "view" && (
+        <Modal title={t.title} close={close}>
+          <p>
+            {t.day} · {t.zone} · {t.shared ? "Shared" : "Private"}
+          </p>
+          <p>{t.details.description}</p>
+          <small>
+            Assigned to {name(ctx.members.find((m) => m.id === t.owner))} ·
+            Created by {name(ctx.members.find((m) => m.id === t.creator))}
+          </small>
+          <small>
+            Created{" "}
+            {new Date(t.created).toLocaleString("en-GB", {
+              timeZone: ctx.me.zone,
+            })}{" "}
+            · Updated{" "}
+            {new Date(t.updated).toLocaleString("en-GB", {
+              timeZone: ctx.me.zone,
+            })}
+          </small>
+          <small>Task ID · {t.id}</small>
+          <b>{t.details.expected_result}</b>
+          {[...t.details.completion_criteria, ...t.details.subtasks].map(
+            (x, i) => (
+              <p key={i}>
+                {t.details.done.includes(x) ? "✓ " : "• "}
+                {x}
+              </p>
+            ),
+          )}
+          <p>{t.details.skills.join(", ")}</p>
+          <p>{t.details.resources}</p>
+        </Modal>
+      )}
+      {t && modal?.mode === "actions" && (
+        <Modal title={t.title} close={close}>
+          <div className="actions">
+            {[
+              "In progress",
+              "Completed",
+              "Pending",
+              "Blocked",
+              "Postponed",
+              "Cancelled",
+            ].map((s) => (
+              <button
+                key={s}
+                onClick={() => {
+                  void run("tasks/" + t.id, "PATCH", { status: s });
+                  close();
+                }}
+              >
+                {s === "Pending" ? "Reopen" : s}
+              </button>
+            ))}
+            {["Edit", "Duplicate", "Private notes"].map((mode) => (
+              <button key={mode} onClick={() => show({ mode, t })}>
+                {mode}
+              </button>
+            ))}
+            <button
+              onClick={() => {
+                close();
+                report(t);
+              }}
+            >
+              Report blocker
+            </button>
+            <button
+              className="error"
+              onClick={() => {
+                if (
+                  confirm("Delete task, time entries and associated blockers?")
+                ) {
+                  void run("tasks/" + t.id, "DELETE");
+                  close();
+                }
+              }}
+            >
+              Delete
+            </button>
+          </div>
+        </Modal>
+      )}
+      {t && ["Edit", "Duplicate"].includes(modal!.mode) && (
+        <TaskForm
+          ctx={ctx}
+          item={t}
+          copy={modal?.mode === "Duplicate"}
+          close={close}
+        />
+      )}
+      {t && modal?.mode === "Private notes" && (
+        <Modal
+          title="Private notes"
+          close={close}
+          save={(f) =>
+            api("tasks/" + t.id, "PATCH", {
+              reflection: {
+                ...details(f, notes),
+                understanding: Number(value(f, "understanding")) || null,
+              },
+              actual_minutes: value(f, "actual")
+                ? Number(value(f, "actual"))
+                : null,
+              status: f.has("complete") ? "Completed" : null,
+            })
+          }
+        >
+          <Field id="actual" type="number" label="Correct actual minutes" />
+          <Field
+            id="understanding"
+            label="Understanding (1–5)"
+            type="number"
+            v={t.reflection?.understanding}
+          />
+          {notes.map((k) => (
+            <Field id={k} key={k} v={t.reflection?.[k]} />
+          ))}
+          <Check id="complete" label="Also mark complete" />
+        </Modal>
+      )}
+    </>
+  );
+}

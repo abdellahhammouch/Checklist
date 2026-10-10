@@ -122,3 +122,144 @@ export function ProjectForm({
     </Modal>
   );
 }
+export function TaskForm({
+  ctx,
+  item,
+  copy,
+  close,
+}: {
+  ctx: Context;
+  item?: Task;
+  copy?: boolean;
+  close: () => void;
+}) {
+  const d = item?.details,
+    edit = item && !copy;
+  return (
+    <Modal
+      title={edit ? "Edit task" : copy ? "Duplicate task" : "New task"}
+      close={close}
+      submit={edit ? "Save changes" : "Create task"}
+      save={(f) => {
+        const path = edit ? "tasks/" + item.id : "tasks";
+        return api(
+          path + (f.has("overlap") ? "?allow_overlap=true" : ""),
+          edit ? "PUT" : "POST",
+          {
+            ...details(f, [
+              "title",
+              "day",
+              "start",
+              "end",
+              "category",
+              "priority",
+            ]),
+            owner: value(f, "owner") || ctx.me.id,
+            shared: f.has("shared"),
+            project: value(f, "project") || null,
+            details: {
+              ...details(f, [
+                "description",
+                "expected_result",
+                "resources",
+                "learning_method",
+              ]),
+              estimated_minutes: Number(value(f, "minutes")) || null,
+              skills: lines(value(f, "skills")),
+              completion_criteria: lines(value(f, "criteria")),
+              subtasks: lines(value(f, "subtasks")),
+              done: copy ? [] : f.getAll("done"),
+            },
+          },
+        );
+      }}
+    >
+      <Field id="title" required v={item?.title} />
+      {ctx.me.admin && !edit && (
+        <Field
+          id="owner"
+          label="Assign to · assignments are shared"
+          v={ctx.owner || ctx.me.id}
+        >
+          {ctx.members
+            .filter((m) => m.active)
+            .map((m) => (
+              <option value={m.id} key={m.id}>
+                {name(m)}
+              </option>
+            ))}
+        </Field>
+      )}
+      <Field id="day" type="date" required v={item?.day || ctx.day} />
+      <div className="pair">
+        <Field id="start" required type="time" v={item?.start || "09:00"} />
+        <Field id="end" required type="time" v={item?.end || "10:30"} />
+      </div>
+      <Field id="project" v={item?.project}>
+        <option value="">No project</option>
+        {ctx.projects.map((p) => (
+          <option value={p.id} key={p.id}>
+            {p.title}
+          </option>
+        ))}
+      </Field>
+      <div className="pair">
+        <Field id="category" v={item?.category} options={categories} />
+        <Field
+          id="priority"
+          options={priorities}
+          v={item?.priority || "medium"}
+        />
+      </div>
+      <Check
+        id="shared"
+        on={item?.shared ?? ctx.team}
+        label="Share task details and progress with admins"
+      />
+      <Check id="overlap" label="Allow overlapping times" />
+      <details open={!!item}>
+        <summary>Deliverables and subtasks</summary>
+        <Field id="description" type="area" v={d?.description} />
+        <Field
+          id="minutes"
+          type="number"
+          label="Estimated minutes (optional)"
+          v={item?.minutes}
+        />
+        <Field id="expected_result" v={d?.expected_result} />
+        <Field
+          id="learning_method"
+          options={[
+            "",
+            "theory",
+            "implementation",
+            "experiments",
+            "explanation",
+          ]}
+          v={d?.learning_method}
+        />
+        <p>Enter one item per line.</p>
+        <Field
+          id="criteria"
+          type="area"
+          v={d?.completion_criteria.join("\n")}
+        />
+        <Field id="skills" type="area" v={d?.skills.join("\n")} />
+        <Field id="subtasks" type="area" v={d?.subtasks.join("\n")} />
+        {!copy &&
+          d?.subtasks.map((s, i) => (
+            <label className="check" key={i}>
+              <input
+                type="checkbox"
+                name="done"
+                value={s}
+                defaultChecked={d.done.includes(s)}
+              />
+              {s}
+            </label>
+          ))}
+        <Field id="resources" v={d?.resources} />
+      </details>
+    </Modal>
+  );
+}

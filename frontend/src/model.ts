@@ -83,3 +83,16 @@ export const statuses = [
   "Postponed",
   "Cancelled",
 ];
+export function shift(day: string, n: number) {
+  const d = new Date(day + "T12:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+export const monday = (d: string) =>
+  shift(d, -((new Date(d + "T12:00Z").getUTCDay() + 6) % 7));
+export const pretty = (d: string) =>
+  new Date(d + "T12:00").toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });

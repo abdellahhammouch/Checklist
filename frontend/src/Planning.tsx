@@ -553,3 +553,35 @@ export function Metrics({ tasks }: { tasks: Task[] }) {
     </div>
   );
 }
+export function Week({
+  start,
+  tasks,
+  select,
+}: {
+  start: string;
+  tasks: Task[];
+  select: (d: string) => void;
+}) {
+  return (
+    <div className="week">
+      {Array.from({ length: 7 }, (_, i) => {
+        const d = shift(start, i),
+          list = tasks.filter((t) => t.day === d),
+          s = stats(list);
+        return (
+          <section key={d}>
+            <button onClick={() => select(d)}>{pretty(d)}</button>
+            <small>
+              {duration(s.planned)} · {s.done}/{s.total}
+            </small>
+            {list.map((t) => (
+              <p key={t.id}>
+                {t.start.slice(0, 5)} {t.title}
+              </p>
+            ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

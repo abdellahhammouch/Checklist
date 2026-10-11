@@ -617,6 +617,41 @@ function Hub({ me }: { me: User }) {
               </div>
             </div>
           )}
+          {teamHome && (
+            <>
+              <Cards
+                ctx={ctx}
+                tasks={range}
+                send={send}
+                view={(uid) => {
+                  who(uid);
+                  date(today);
+                  go("/member-progress");
+                }}
+              />
+              <section>
+                <h2>Project deadlines</h2>
+                {deadlines.map((p) => (
+                  <p key={p.id}>
+                    {p.title} · {p.deadline}
+                  </p>
+                ))}
+              </section>
+            </>
+          )}
+          {(teamHome || page === "Activity Logs") && (
+            <section>
+              <h2>Recorded activity</h2>
+              {activity.slice(0, teamHome ? 5 : 100).map((a) => (
+                <p key={a.id}>
+                  {stamp(a.created, me)} ·{" "}
+                  {name(users.find((u) => u.id === a.actor))} · {a.action} ·{" "}
+                  {a.target}
+                </p>
+              ))}
+            </section>
+          )}
+          {page === "Members" && <Members ctx={ctx} />}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

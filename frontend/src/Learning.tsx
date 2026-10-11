@@ -159,3 +159,186 @@ export function Learning({ ctx, records }: { ctx: Context; records: Item[] }) {
     </>
   );
 }
+export function Analytics({
+  projects,
+  targets: personalTargets,
+  tasks,
+  blocks,
+  records,
+}: {
+  tasks: Task[];
+  blocks: Block[];
+  records: Item[];
+  projects: Project[];
+  targets?: Record<string, number>;
+}) {
+  if (!tasks.length)
+    return (
+      <Empty>
+        No scheduled tasks in this period. Choose another date range.
+      </Empty>
+    );
+  const s = stats(tasks),
+    work = tasks.filter(
+      (t) => t.category !== "break" && t.status !== "Cancelled",
+    );
+  const days = [...new Set(work.map((t) => t.day))].map((day) => ({
+    day: day.slice(5),
+    ...stats(work.filter((t) => t.day === day)),
+  }));
+  const problems = blocks.filter((b) => tasks.some((t) => t.id === b.task));
+  const measured = work.filter(
+    (t) => t.status === "Completed" && t.seconds > 0,
+  );
+  const error = (list: Task[]) =>
+    list.length
+      ? Math.round(
+          list.reduce(
+            (sum, t) => sum + Math.abs(t.seconds / 60 - t.minutes),
+            0,
+          ) / list.length,
+        ) + " min"
+      : "—";
+  const split = Math.floor(measured.length / 2);
+  const goals: Record<string, number> = { ...targets, ...personalTargets };
+  return (
+    <>
+      <Metrics tasks={tasks} />
+      <section>
+        <h2>Study minutes</h2>
+        <p>
+          {s.actual} recorded vs {s.planned} planned ·{" "}
+          {days.filter((d) => d.actual || d.done).length} days with recorded
+          progress
+        </p>
+        <p>
+          {s.percent}% complete · {s.postponed} postponed. Average absolute
+          difference between planned and recorded minutes for timed, completed
+          work · {error(measured)}.
+        </p>
+        {split > 0 && (
+          <p>
+            Earlier half · {error(measured.slice(0, split))} vs later half ·{" "}
+            {error(measured.slice(split))}
+          </p>
+        )}
+        <ResponsiveContainer width="100%" height={270}>
+          <BarChart data={days}>
+            <XAxis stroke="var(--muted)" dataKey="day" />
+            <YAxis stroke="var(--muted)" />
+            <Tooltip
+              contentStyle={{
+                background: "var(--panel)",
+                borderColor: "var(--line)",
+              }}
+            />
+            <Legend />
+            <Bar
+              isAnimationActive={false}
+              maxBarSize={90}
+              dataKey="planned"
+              fill="var(--planned)"
+              radius={4}
+            />
+            <Bar
+              isAnimationActive={false}
+              maxBarSize={90}
+              dataKey="actual"
+              fill="var(--primary)"
+              radius={4}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+        <p>
+          Completion = completed / scheduled work. Breaks and cancelled tasks
+          are excluded. Actual time uses the timer with manual corrections.
+          Completion does not prove mastery.
+        </p>
+      </section>
+      <div className="cards">
+        {(["category", "method"] as const).map((k) => {
+          const key = (t: Task) =>
+            k === "category"
+              ? t.category
+              : t.details.learning_method || "Unspecified";
+          return (
+            <section key={k}>
+              <h3>By {k}</h3>
+              {[...new Set(work.map(key))].map((c) => {
+                const a = stats(work.filter((t) => key(t) === c));
+                return (
+                  <p key={c}>
+                    {clean(c)} · {a.done}/{a.total} · {a.actual} min
+                  </p>
+                );
+              })}
+            </section>
+          );
+        })}
+        <section>
+          <h3>Project progress</h3>
+          {!projects.some((p) => work.some((t) => t.project === p.id)) && (
+            <p>No project tasks in this period.</p>
+          )}
+          {projects
+            .filter((p) => work.some((t) => t.project === p.id))
+            .map((p) => {
+              const milestones = lines(p.details.milestones);
+              return (
+                <p key={p.id}>
+                  {p.title} · {p.status} ·{" "}
+                  {stats(work.filter((t) => t.project === p.id)).percent}% of
+                  visible work complete{" "}
+                  {milestones.length > 0 &&
+                    " · " +
+                      milestones.filter((m) => m.startsWith("[x]")).length +
+                      "/" +
+                      milestones.length +
+                      " milestones"}
+                </p>
+              );
+            })}
+        </section>
+        {personalTargets && (
+          <section>
+            <h3>Learning methods</h3>
+            <p>Share of recorded minutes vs personal target</p>
+            {["theory", "implementation", "experiments", "explanation"].map(
+              (m) => (
+                <p key={m}>
+                  {clean(m)} ·{" "}
+                  {s.actual
+                    ? Math.round(
+                        (work
+                          .filter((t) => t.details.learning_method === m)
+                          .reduce((a, t) => a + t.seconds, 0) /
+                          60 /
+                          s.actual) *
+                          100,
+                      ) + "%"
+                    : "—"}{" "}
+                  / {goals[m]}%
+                </p>
+              ),
+            )}
+          </section>
+        )}
+        <section>
+          <h3>Difficulties and evidence</h3>
+          {[...new Set(problems.map((b) => b.details.category))].map((c) => (
+            <p key={c}>
+              {c} · {problems.filter((b) => b.details.category === c).length}
+            </p>
+          ))}
+          {records
+            .filter((r) => ["skill", "goal", "objective"].includes(r.kind))
+            .map((r) => (
+              <p key={r.id}>
+                {r.title} · {r.details.evidence || r.details.progress}
+              </p>
+            ))}
+        </section>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,500 @@
+import { lazy, useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  NavLink,
+  Link,
+  useLocation,
+  useNavigate,
+  Navigate,
+} from "react-router-dom";
+import {
+  LayoutDashboard,
+  Sun,
+  CalendarDays,
+  FolderKanban,
+  ListChecks,
+  Calendar,
+  Target,
+  NotebookPen,
+  ChartNoAxesCombined,
+  Bell,
+  ArrowLeftRight,
+  Settings2,
+  Users,
+  UsersRound,
+  CalendarClock,
+  ChartColumn,
+  Flag,
+  Goal,
+  Megaphone,
+  ChartPie,
+  Sliders,
+  History,
+  Menu,
+  Moon,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUpDown,
+  LogOut,
+  ArrowUpRight,
+  Upload,
+  Download,
+  Clock3,
+} from "lucide-react";
+import { api, personal, team, slug } from "./api";
+import { Brand } from "./Login";
+import { Metrics, Timeline, ProjectForm, TaskForm, Week } from "./Planning";
+import {
+  Blockers,
+  Avatar,
+  Members,
+  Notifications,
+  Report,
+  Compose,
+  Cards,
+  Settings,
+  stamp,
+} from "./Team";
+const Analytics = lazy(() =>
+  import("./Learning").then((m) => ({ default: m.Analytics })),
+);
+const Learning = lazy(() =>
+  import("./Learning").then((m) => ({ default: m.Learning })),
+);
+import { Importer, Exporter, Review } from "./Exchange";
+import { Modal, Check, Field, run, Empty } from "./ui";
+import {
+  type Task,
+  type Project,
+  type User,
+  type Block,
+  type Item,
+  type Notice,
+  stats,
+  monday,
+  shift,
+  duration,
+  pretty,
+  priorities,
+  statuses,
+  details,
+  name,
+} from "./model";
+
+const icons = [
+  LayoutDashboard,
+  Sun,
+  CalendarDays,
+  FolderKanban,
+  ListChecks,
+  Calendar,
+  Target,
+  NotebookPen,
+  ChartNoAxesCombined,
+  Bell,
+  ArrowLeftRight,
+  Settings2,
+  Users,
+  UsersRound,
+  CalendarClock,
+  ChartColumn,
+  Flag,
+  Goal,
+  Megaphone,
+  ChartPie,
+  Sliders,
+  History,
+];
+const all = [...personal, ...team];
+function useData<T>(path: string, enabled = true) {
+  return useQuery({ queryKey: [path], queryFn: () => api<T>(path), enabled });
+}
+export function Workspace() {
+  const account = useData<User>("users/me");
+  if (account.error) return <p role="alert">{account.error.message}</p>;
+  if (!account.data) return <div className="skeleton">Opening workspace…</div>;
+  return <Hub me={account.data} />;
+}
+type Log = {
+  actor: string;
+  action: string;
+  target: string;
+  created: string;
+  id: string;
+};
+function Hub({ me }: { me: User }) {
+  const { pathname } = useLocation(),
+    go = useNavigate();
+  const page = all.find((v) => slug(v) === pathname) || "Overview",
+    admin = team.includes(page) && me.admin;
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: me.zone }).format(
+    new Date(),
+  );
+  const [day, date] = useState(today),
+    [until, end] = useState(today),
+    [mobile, toggle] = useState(false),
+    [modal, show] = useState(""),
+    [task, pick] = useState<Task>(),
+    [project, edit] = useState<Project>(),
+    [owner, who] = useState(""),
+    [recipient, to] = useState(""),
+    [kind, type] = useState(""),
+    [toast, notify] = useState(""),
+    [dark, theme] = useState(localStorage.theme === "dark");
+  const [status, setStatus] = useState(""),
+    [priority, setPriority] = useState(""),
+    [pid, setProject] = useState(""),
+    [late, setLate] = useState(false);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    localStorage.theme = dark ? "dark" : "light";
+  }, [dark]);
+  useEffect(() => {
+    let timer: number;
+    function handle(e: Event) {
+      notify((e as CustomEvent).detail);
+      clearTimeout(timer);
+      timer = window.setTimeout(() => notify(""), 5000);
+    }
+    window.addEventListener("toast", handle);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("toast", handle);
+    };
+  }, []);
+  useEffect(() => {
+    toggle(false);
+    setStatus("");
+    setPriority("");
+    setProject("");
+    setLate(false);
+    if (!admin) who("");
+    window.scrollTo(0, 0);
+  }, [pathname, admin]);
+  const suffix = "?team=" + admin;
+  const members = useData<User[]>("members"),
+    projects = useData<Project[]>("projects"),
+    notifications = useData<Notice[]>("notifications"),
+    blocks = useData<Block[]>("blockers" + suffix),
+    records = useData<Item[]>("records" + suffix),
+    templates = useData<Record<string, string>>("schedule-templates"),
+    logs = useData<Log[]>("audit-logs", admin);
+  const fullHistory = ["My Projects", "Import / Export"].includes(page);
+  const queryDate = ["Overview", "Team Overview"].includes(page) ? today : day;
+  const from = fullHistory ? "0001-01-01" : monday(queryDate);
+  const through = fullHistory
+    ? "9999-12-31"
+    : [
+        shift(from, 6),
+        page.endsWith("Analytics") || page === "My Tasks" ? until : queryDate,
+      ].sort()[1];
+  const tasks = useQuery({
+    queryKey: ["tasks", admin, from, through],
+    queryFn: async () => {
+      const result: Task[] = [];
+      for (;;) {
+        const rows = await api<Task[]>(
+          "tasks" +
+            suffix +
+            "&start=" +
+            from +
+            "&end=" +
+            through +
+            "&offset=" +
+            result.length,
+        );
+        result.push(...rows);
+        if (rows.length < 500) return result;
+      }
+    },
+  });
+  if (team.includes(page) && !me.admin) return <Navigate to="/" replace />;
+  const queries = [
+    members,
+    projects,
+    notifications,
+    blocks,
+    records,
+    tasks,
+    templates,
+    ...(admin ? [logs] : []),
+  ];
+  const error = queries.find((q) => q.error)?.error;
+  if (error)
+    return (
+      <main role="alert">
+        {error.message}
+        <button onClick={() => location.reload()}>Retry</button>
+      </main>
+    );
+  if (queries.some((q) => q.isLoading))
+    return <div className="skeleton">Loading your schedule…</div>;
+  const users = members.data || [],
+    items = tasks.data || [],
+    notes = records.data || [],
+    problems = blocks.data || [],
+    inbox = notifications.data || [],
+    unread = inbox.filter((n) => !n.read).length;
+  const analytics = page.endsWith("Analytics"),
+    week = ["Weekly Planner", "Calendar"].includes(page),
+    overview = page === "Overview",
+    teamHome = page === "Team Overview";
+  const active = overview || teamHome ? today : day;
+  const start = week ? monday(active) : active,
+    finish = week
+      ? shift(start, 6)
+      : analytics || page === "My Tasks"
+        ? until
+        : active;
+  const range = items.filter((t) => t.day >= start && t.day <= finish);
+  const filtered = range.filter(
+    (t) =>
+      (!admin || !owner || t.owner === owner) &&
+      (!status || t.status === status) &&
+      (!priority || t.priority === priority) &&
+      (!pid || t.project === pid) &&
+      (!late || t.overdue),
+  );
+  const ctx = {
+    day: active,
+    me,
+    team: admin,
+    owner,
+    members: users,
+    projects: projects.data || [],
+  };
+  const s = stats(range),
+    current = range.find((t) => t.status === "In progress"),
+    next = range.find((t) => t.status === "Pending" && !t.overdue);
+  const visibleProjects = ctx.projects.filter((p) =>
+    admin ? p.shared : p.owner === me.id || p.collaborators.includes(me.id),
+  );
+  const deadlines = visibleProjects.filter(
+    (p) => p.deadline && !["Delivered", "Archived"].includes(p.status),
+  );
+  const close = () => {
+    show("");
+    pick(undefined);
+    edit(undefined);
+  };
+  const report = (t?: Task) => {
+    pick(t);
+    show("block");
+  };
+  const send = (id: string, k: string) => {
+    to(id);
+    type(k);
+    show("send");
+  };
+  const nav = (d: string) => {
+    date(d);
+    if (d > until) end(d);
+  };
+  const checklist = [
+    "My Day",
+    "My Tasks",
+    "Member Progress",
+    "Team Schedule",
+  ].includes(page);
+  const timeline = (
+    <Timeline
+      ctx={ctx}
+      tasks={filtered}
+      dates={start !== finish}
+      report={report}
+    />
+  );
+  const links = admin ? team : personal;
+  const activity = logs.data || [];
+  return (
+    <div className="layout">
+      {mobile && (
+        <button
+          aria-label="Close menu"
+          className="veil"
+          onClick={() => toggle(false)}
+        />
+      )}
+      <aside className={mobile ? "open" : ""}>
+        <Brand />
+        {me.admin && (
+          <Link className="switch" to={admin ? "/overview" : "/team-overview"}>
+            <UsersRound />
+            {admin ? "Team workspace" : "Personal workspace"}
+            <ChevronsUpDown />
+          </Link>
+        )}
+        <nav>
+          {links.map((v, i) => {
+            const Icon = icons[all.indexOf(v)];
+            return (
+              <div key={v}>
+                {(i === 0 || i === 6 || i === 9) && (
+                  <small>
+                    {admin
+                      ? ["Team", "Communication", "System"][
+                          i === 0 ? 0 : i === 6 ? 1 : 2
+                        ]
+                      : i === 0
+                        ? "Workspace"
+                        : i === 6
+                          ? "Learning"
+                          : "Account"}
+                  </small>
+                )}
+                <NavLink className={page === v ? "active" : ""} to={slug(v)}>
+                  <Icon />
+                  {v}
+                  {v === "Notifications" && !!unread && <b>{unread}</b>}
+                </NavLink>
+              </div>
+            );
+          })}
+        </nav>
+        <Link to="/settings" className="user">
+          <Avatar u={me} />
+          <span>
+            {name(me)}
+            <small>{me.admin ? "Administrator" : "Collaborator"}</small>
+          </span>
+        </Link>
+      </aside>
+      <div className="body">
+        <header>
+          <div className="row">
+            <button
+              className="mobile"
+              aria-label="Menu"
+              onClick={() => toggle(true)}
+            >
+              <Menu />
+            </button>
+            <b>{page}</b>
+            <span className="desktop">{pretty(today)}</span>
+          </div>
+          <div className="row">
+            <button aria-label="Switch theme" onClick={() => theme(!dark)}>
+              {dark ? <Sun /> : <Moon />}
+            </button>
+            <Link
+              aria-label="Notifications"
+              className="bell"
+              to="/notifications"
+            >
+              <Bell />
+              {!!unread && <b>{unread}</b>}
+            </Link>
+            <details className="profile">
+              <summary aria-label="Profile menu">
+                <Avatar u={me} />
+              </summary>
+              <section>
+                <Link to="/settings">Settings</Link>
+                <button
+                  onClick={async () => {
+                    await api("auth/logout", "POST");
+                    location.replace("/login");
+                  }}
+                >
+                  <LogOut />
+                  Sign out
+                </button>
+              </section>
+            </details>
+          </div>
+        </header>
+        <main key={page}>
+          <div className="between heading">
+            <div>
+              <h1>{overview ? "Welcome back, " + me.first : page}</h1>
+              <p>
+                {overview
+                  ? "Here’s your study plan for today."
+                  : teamHome
+                    ? "Shared progress only. Missing updates do not imply inactivity."
+                    : week
+                      ? pretty(start) + " – " + pretty(finish)
+                      : admin
+                        ? "Team workspace"
+                        : me.zone}
+              </p>
+            </div>
+            {(overview || teamHome || checklist || week) && (
+              <button className="primary" onClick={() => show("task")}>
+                <Plus />
+                {admin ? "Assign task" : "New task"}
+              </button>
+            )}
+            {page === "My Projects" && (
+              <button className="primary" onClick={() => show("project")}>
+                <Plus />
+                New project
+              </button>
+            )}
+          </div>
+        </main>
+      </div>
+      {modal === "task" && <TaskForm ctx={ctx} close={close} />}
+      {modal === "project" && (
+        <ProjectForm ctx={ctx} close={close} item={project} />
+      )}
+      {modal === "send" && (
+        <Compose ctx={ctx} close={close} recipient={recipient} kind={kind} />
+      )}
+      {modal === "block" && (
+        <Report tasks={task ? [task] : range} task={task} close={close} />
+      )}
+      {modal === "review" && (
+        <Review day={active} records={notes} tasks={range} close={close} />
+      )}
+      {modal === "template" && (
+        <Modal
+          title="Schedule template"
+          close={close}
+          save={(f) =>
+            api("schedule-templates", "PUT", {
+              days: details(f, ["0", "1", "2", "3", "4", "5", "6"]),
+              start: f.has("apply") ? start : null,
+              saturday: f.has("saturday"),
+              shared: f.has("shared"),
+            })
+          }
+        >
+          <p>
+            One block per line. Use start, end, category and title. Leave a day
+            empty for rest. Applying affects only this week.
+          </p>
+          <Check
+            id="apply"
+            label={"Apply to week of " + start + " instead of saving defaults"}
+          />
+          <Check id="saturday" label="Include Saturday" />
+          <Check id="shared" label="Share tasks with admins" />
+          {[
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+            "Sunday",
+          ].map((d, i) => (
+            <Field
+              key={d}
+              label={d}
+              id={String(i)}
+              type="area"
+              v={templates.data?.[i]}
+            />
+          ))}
+        </Modal>
+      )}
+      {toast && (
+        <div role="status" className="toast">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

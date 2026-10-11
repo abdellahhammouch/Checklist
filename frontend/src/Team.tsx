@@ -393,3 +393,143 @@ export function Cards({
     </div>
   );
 }
+export function Settings({ ctx }: { ctx: Context }) {
+  const { me, team } = ctx;
+  const defaults = useQuery({
+    queryKey: ["admin"],
+    queryFn: () => api<Prefs>("admin"),
+    enabled: team,
+  });
+  const prefs = team ? defaults.data : me.preferences;
+  if (!prefs) return <p>Loading preferences…</p>;
+  return (
+    <div className="cards">
+      <section>
+        <h2>{team ? "Defaults for new members" : "Profile"}</h2>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget),
+              preferences = {
+                ...details(f, ["quiet_start", "quiet_end"]),
+                delay: Number(value(f, "delay")),
+                disabled: f.getAll("disabled"),
+                escalation: f.has("escalation"),
+              };
+            void run(
+              team ? "admin" : "users/me",
+              "PUT",
+              team
+                ? preferences
+                : {
+                    ...details(f, [
+                      "first",
+                      "last",
+                      "email",
+                      "zone",
+                      "language",
+                    ]),
+                    preferences,
+                  },
+            );
+          }}
+        >
+          {!team && (
+            <>
+              <p>
+                {me.admin ? "Administrator" : "Collaborator"} · Active since{" "}
+                {stamp(me.created, me)}
+              </p>
+              <Field id="first" required v={me.first} />
+              <Field id="last" v={me.last} />
+              <Field id="email" required type="email" v={me.email} />
+              <Field id="zone" required label="Timezone" v={me.zone} />
+              <Field
+                id="language"
+                label="Preferred language · interface currently English"
+                options={["en", "fr"]}
+                v={me.language}
+              />
+            </>
+          )}
+          <h3>Automatic reminders</h3>
+          <div className="pair">
+            <Field
+              id="quiet_start"
+              type="time"
+              v={prefs.quiet_start || "22:00"}
+            />
+            <Field id="quiet_end" type="time" v={prefs.quiet_end || "08:00"} />
+          </div>
+          <Field
+            id="delay"
+            type="number"
+            label="Grace period in minutes"
+            v={prefs.delay || 15}
+          />
+          <Check
+            id="escalation"
+            on={prefs.escalation}
+            label={
+              team
+                ? "Allow escalation of overdue shared tasks"
+                : "Allow administrators to receive overdue reminders"
+            }
+          />
+          <p>Mute selected notifications</p>
+          <div className="row">
+            {[
+              "before",
+              "start",
+              "end",
+              "late",
+              "deadline",
+              "review",
+              "schedule",
+              "blocker",
+              "reminder",
+            ].map((k) => (
+              <label className="check" key={k}>
+                <input
+                  type="checkbox"
+                  name="disabled"
+                  value={k}
+                  defaultChecked={prefs.disabled?.includes(k)}
+                />
+                {k}
+              </label>
+            ))}
+          </div>
+          <button className="primary">Save settings</button>
+        </form>
+      </section>
+      {!team && (
+        <section>
+          <h2>Change password</h2>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (
+                await run(
+                  "auth/password",
+                  "POST",
+                  details(new FormData(e.currentTarget), ["old", "password"]),
+                )
+              )
+                location.replace("/login");
+            }}
+          >
+            <Field id="old" type="password" label="Current password" required />
+            <Field
+              id="password"
+              type="password"
+              label="New password · 12+ characters"
+              required
+            />
+            <button>Change password</button>
+          </form>
+        </section>
+      )}
+    </div>
+  );
+}

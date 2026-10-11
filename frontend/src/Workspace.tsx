@@ -652,6 +652,64 @@ function Hub({ me }: { me: User }) {
             </section>
           )}
           {page === "Members" && <Members ctx={ctx} />}
+          {(checklist || analytics) && (
+            <div className="toolbar row">
+              {admin && (
+                <select
+                  aria-label="Member"
+                  value={owner}
+                  onChange={(e) => who(e.target.value)}
+                >
+                  <option value="">All members</option>
+                  {users.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {name(u)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select
+                aria-label="Project"
+                value={pid}
+                onChange={(e) => setProject(e.target.value)}
+              >
+                <option value="">All projects</option>
+                {ctx.projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Status"
+                value={status}
+                onChange={(e) => setStatus(e.target.value)}
+              >
+                <option value="">All statuses</option>
+                {statuses.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Priority"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
+                <option value="">All priorities</option>
+                {priorities.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={late}
+                  onChange={(e) => setLate(e.target.checked)}
+                />
+                Overdue only
+              </label>
+            </div>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

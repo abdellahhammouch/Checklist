@@ -514,6 +514,45 @@ function Hub({ me }: { me: User }) {
               <progress value={s.percent} max="100" />
             </section>
           )}
+          {(overview || teamHome) && (
+            <div className="row quick">
+              {overview ? (
+                <>
+                  <Link to="/import-export">
+                    <Upload />
+                    Import plan
+                  </Link>
+                  <button onClick={() => report()} disabled={!range.length}>
+                    <Flag />
+                    Report blocker
+                  </button>
+                  <button onClick={() => show("review")}>
+                    <NotebookPen />
+                    Daily review
+                  </button>
+                  <Link to="/import-export">
+                    <Download />
+                    Export report
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <b>{users.filter((u) => u.active).length} active members</b>
+                  <Link to="/blockers">
+                    {
+                      problems.filter((b) =>
+                        ["Open", "Investigating"].includes(b.status),
+                      ).length
+                    }{" "}
+                    unresolved blockers
+                  </Link>
+                  <button onClick={() => send("", "announcement")}>
+                    Announcement
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

@@ -629,3 +629,54 @@ article {
   max-width: 100%;
   font-size: 13px;
 }
+.week {
+  grid-template-columns: repeat(7, minmax(135px, 1fr));
+  overflow: auto;
+  gap: 8px;
+}
+.week > section {
+  padding: 10px;
+  gap: 7px;
+}
+.week p {
+  background: var(--tint);
+  padding: 7px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.empty,
+.skeleton {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 42px 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.empty svg {
+  width: 32px;
+  height: 32px;
+  color: var(--primary);
+}
+.skeleton {
+  margin: 12vh auto;
+  background: var(--panel);
+  max-width: 410px;
+  border-radius: 16px;
+}
+.toast {
+  pointer-events: none;
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 20px;
+  border-radius: 10px;
+  background: #222941;
+  color: white;
+  z-index: 8;
+}
+.mobile {
+  display: none;
+}

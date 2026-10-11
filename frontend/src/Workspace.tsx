@@ -497,6 +497,23 @@ function Hub({ me }: { me: User }) {
               )}
             </div>
           )}
+          {(overview || teamHome || week || page === "My Day") && (
+            <Metrics tasks={range} />
+          )}
+          {(overview || week || page === "My Day" || teamHome) && (
+            <section className="progress">
+              <div className="between">
+                <h3>
+                  {week ? "Weekly" : "Daily"} progress · {s.percent}%
+                </h3>
+                <span>
+                  <Clock3 />
+                  {duration(s.actual)} recorded / {duration(s.planned)} planned
+                </span>
+              </div>
+              <progress value={s.percent} max="100" />
+            </section>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

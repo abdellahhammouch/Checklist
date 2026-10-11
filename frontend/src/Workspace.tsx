@@ -902,6 +902,17 @@ function Hub({ me }: { me: User }) {
                 ))}
             </>
           )}
+          {page === "Import / Export" && (
+            <div className="cards">
+              <Importer ctx={ctx} records={notes} />
+              <Exporter
+                ctx={ctx}
+                tasks={items}
+                records={notes}
+                blocks={problems}
+              />
+            </div>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

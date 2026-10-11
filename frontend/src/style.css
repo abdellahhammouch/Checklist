@@ -530,3 +530,102 @@ progress::-webkit-progress-value {
   align-self: start;
   padding-left: 0;
 }
+.slot {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 10px;
+}
+.time {
+  font-size: 13px;
+  font-weight: 600;
+  padding-top: 12px;
+  line-height: 1.8;
+}
+article {
+  padding: 12px 15px;
+  gap: 6px;
+  border-radius: 11px;
+}
+.running {
+  border-color: #969cfc;
+  background: var(--tint);
+}
+.taskTitle {
+  color: var(--text);
+  font-size: 14px;
+  justify-content: start;
+  text-align: left;
+  padding: 0;
+  min-height: 28px;
+  font-weight: 620;
+}
+.slot button:not(.taskTitle) {
+  min-height: 30px;
+  padding: 5px 7px;
+}
+.slot .between > .row:first-child {
+  flex: 1 1 140px;
+  flex-wrap: nowrap;
+}
+.meta {
+  font-size: 12px;
+  gap: 12px;
+}
+.meta span {
+  gap: 4px;
+}
+.meta svg {
+  width: 14px;
+  height: 14px;
+}
+.meta button:first-of-type {
+  margin-left: auto;
+}
+.badge {
+  border-radius: 7px;
+  background: #edf1f6;
+  color: #47556b;
+  padding: 4px 8px;
+  font-weight: 550;
+}
+.Completed {
+  color: #086340;
+  background: #dcfaed;
+}
+.Blocked {
+  background: #ffe7e9;
+  color: #ad2335;
+}
+.Postponed {
+  color: #7434a4;
+  background: #f5e8ff;
+}
+.In {
+  color: #174fad;
+  background: #e4efff;
+}
+.orange {
+  color: #ae4b00;
+  background: #fff0dd;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+.error,
+[role="alert"] {
+  color: #ca364a;
+}
+.dark .error {
+  color: #ff9ea9;
+}
+.toolbar > * {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+.toolbar input:not([type="checkbox"]),
+.toolbar select {
+  width: auto;
+  max-width: 100%;
+  font-size: 13px;
+}

@@ -806,6 +806,56 @@ function Hub({ me }: { me: User }) {
               {timeline}
             </>
           )}
+          {page === "My Projects" && (
+            <div className="cards">
+              {!visibleProjects.length && (
+                <Empty>Create your first project to group tasks.</Empty>
+              )}
+              {visibleProjects.map((p) => {
+                const list = items.filter((t) => t.project === p.id),
+                  m = stats(list);
+                return (
+                  <section key={p.id}>
+                    <small>
+                      {p.status} · {p.deadline || "No deadline"}
+                    </small>
+                    <h2>{p.title}</h2>
+                    <p>{p.details.description}</p>
+                    <progress max="100" value={m.percent} />
+                    <p>
+                      {m.done} of {m.total} personal work tasks
+                    </p>
+                    <details>
+                      <summary>Project details</summary>
+                      {Object.entries(p.details).map(
+                        ([k, v]) =>
+                          v && (
+                            <p key={k}>
+                              {k} · {v}
+                            </p>
+                          ),
+                      )}
+                      {list.map((t) => (
+                        <p key={t.id}>
+                          {t.day} · {t.title} · {t.status}
+                        </p>
+                      ))}
+                    </details>
+                    {p.owner === me.id && (
+                      <button
+                        onClick={() => {
+                          edit(p);
+                          show("project");
+                        }}
+                      >
+                        Edit project
+                      </button>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

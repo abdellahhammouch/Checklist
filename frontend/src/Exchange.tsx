@@ -229,3 +229,85 @@ export function Importer({ ctx, records }: { ctx: Context; records: Item[] }) {
     </section>
   );
 }
+function csvCell(v: unknown) {
+  const s = String(v ?? "");
+  return (
+    '"' + (/^[\s]*[=+@-]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"'
+  );
+}
+export function report(
+  tasks: Task[],
+  records: Item[],
+  blocks: Block[],
+  format: string,
+  sections: string[],
+  heading: string,
+) {
+  const include = (k: string) => sections.includes(k);
+  const summary = stats(tasks);
+  const rows = tasks.map((t) => ({
+    date: t.day,
+    title: t.title,
+    start: t.start,
+    end: t.end,
+    zone: t.zone,
+    status: t.status,
+    planned: t.minutes,
+    actual: Math.round(t.seconds / 60),
+    deliverable: t.details.expected_result,
+    ...(include("private learning notes and scores") ? t.reflection : {}),
+  }));
+  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  if (format === "csv")
+    return rows.length
+      ? [
+          columns,
+          ...rows.map((r) =>
+            columns.map((k) => (r as Record<string, unknown>)[k]),
+          ),
+        ]
+          .map((row) => row.map(csvCell).join(","))
+          .join("\r\n")
+      : "";
+  const result = {
+    heading,
+    summary,
+    ...(include("tasks") ? { tasks: rows } : {}),
+    ...(include("blockers")
+      ? {
+          blockers: blocks.map((b) => ({
+            title: b.title,
+            status: b.status,
+            attempts: b.details.attempts,
+          })),
+        }
+      : {}),
+    ...(include("private reviews")
+      ? { reviews: records.map((r) => ({ day: r.day, ...r.details })) }
+      : {}),
+  };
+  if (format === "json") return JSON.stringify(result, null, 2);
+  const md = format === "md";
+  return (
+    (md ? "# " : "") +
+    heading +
+    "\n" +
+    Object.entries(result)
+      .slice(1)
+      .map(
+        ([k, v]) =>
+          (md ? "\n## " : "\n") +
+          k +
+          "\n" +
+          (Array.isArray(v) ? v : [v])
+            .map((x) =>
+              Object.entries(x)
+                .filter(([, a]) => a !== "" && a != null)
+                .map(([key, a]) => key + " = " + a)
+                .join(" · "),
+            )
+            .join("\n"),
+      )
+      .join("\n")
+  );
+}

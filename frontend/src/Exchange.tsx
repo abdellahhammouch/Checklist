@@ -90,3 +90,142 @@ export function Review({
     </Modal>
   );
 }
+type Preview = {
+  title: string;
+  day: string;
+  start: string;
+  end: string;
+  action: string;
+  project: string;
+};
+export function Importer({ ctx, records }: { ctx: Context; records: Item[] }) {
+  const [source, set] = useState(""),
+    [preview, show] = useState<Preview[]>([]),
+    [error, fail] = useState(""),
+    [busy, wait] = useState(false);
+  return (
+    <section>
+      <h2>Import a plan</h2>
+      <p>
+        Paste JSON or upload a file up to 500 KiB.{" "}
+        <a href="/daily.json" download>
+          Download daily template
+        </a>
+      </p>
+      <form
+        onChange={() => {
+          show([]);
+          fail("");
+        }}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          wait(true);
+          try {
+            const plan = JSON.parse(source);
+            const rows = await api<Preview[]>("imports", "POST", {
+              plan,
+              owner: value(f, "owner") || null,
+              project: value(f, "project") || null,
+              shared: f.has("shared"),
+              mode: value(f, "mode"),
+              confirm: !!preview.length,
+            });
+            if (preview.length) {
+              show([]);
+              set("");
+              await cache.invalidateQueries();
+              toast("Plan imported");
+            } else show(rows);
+          } catch (e) {
+            fail((e as Error).message);
+            show([]);
+          } finally {
+            wait(false);
+          }
+        }}
+      >
+        <label>
+          JSON file
+          <input
+            type="file"
+            accept=".json"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              if (file.size > 512000) {
+                set("");
+                toast("File too large");
+                return;
+              }
+              set(await file.text());
+              show([]);
+            }}
+          />
+        </label>
+        <label>
+          Plan JSON
+          <textarea
+            required
+            className="code"
+            value={source}
+            onChange={(e) => set(e.target.value)}
+          />
+        </label>
+        {ctx.me.admin && (
+          <Field id="owner" label="Recipient" v={ctx.me.id}>
+            {ctx.members
+              .filter((m) => m.active)
+              .map((u) => (
+                <option key={u.id} value={u.id}>
+                  {name(u)}
+                </option>
+              ))}
+          </Field>
+        )}
+        <Field id="project">
+          <option value="">No project</option>
+          {ctx.projects.map((p) => (
+            <option value={p.id} key={p.id}>
+              {p.title}
+            </option>
+          ))}
+        </Field>
+        <Field id="mode" options={["merge", "skip", "replace"]} />
+        <p>
+          Merge skips duplicates. Skip also omits overlaps. Replace updates
+          matching pending tasks. Assignments to other people are shared.
+        </p>
+        <Check id="shared" label="Share with administrators" />
+        {preview.map((r, i) => (
+          <p key={i}>
+            {r.day} · {r.start.slice(0, 5)}–{r.end.slice(0, 5)} · {r.title} ·{" "}
+            <b>{r.action}</b>
+          </p>
+        ))}
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+        <button
+          disabled={
+            busy ||
+            preview.some((r) => ["protected", "conflict"].includes(r.action))
+          }
+          className="primary"
+        >
+          {preview.length ? "Confirm import" : "Preview plan"}
+        </button>
+      </form>
+      <h3>Import history</h3>
+      {records
+        .filter((r) => r.kind === "import")
+        .map((r) => (
+          <p key={r.id}>
+            {r.day} · {r.title} · {r.details.changes} changes
+          </p>
+        ))}
+    </section>
+  );
+}

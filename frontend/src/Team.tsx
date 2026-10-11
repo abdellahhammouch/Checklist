@@ -320,3 +320,76 @@ export function Blockers({ blocks, ctx }: { blocks: Block[]; ctx: Context }) {
     </>
   );
 }
+export function Cards({
+  ctx,
+  tasks,
+  send,
+  view,
+}: {
+  ctx: Context;
+  tasks: Task[];
+  send: (id: string, kind: string) => void;
+  view: (id: string) => void;
+}) {
+  return (
+    <div className="cards">
+      {ctx.members
+        .filter((u) => u.active)
+        .map((u) => {
+          const list = tasks.filter((t) => t.owner === u.id),
+            s = stats(list),
+            current = list.find((t) => t.status === "In progress"),
+            next = list.find((t) => t.status === "Pending" && !t.overdue),
+            latest = list
+              .map((t) => t.updated)
+              .sort()
+              .at(-1);
+          return (
+            <section key={u.id}>
+              <div className="row">
+                <Avatar u={u} />
+                <div>
+                  <h3>{name(u)}</h3>
+                  <small>{u.admin ? "Administrator" : "Collaborator"}</small>
+                </div>
+              </div>
+              <h3>
+                {!s.total
+                  ? "No update available"
+                  : s.blocked
+                    ? "Blocked"
+                    : !s.remaining
+                      ? "Day completed"
+                      : s.overdue
+                        ? "Behind schedule"
+                        : "On track"}
+              </h3>
+              <progress value={s.percent} max="100" />
+              <p>
+                {s.done}/{s.total} · {s.percent}% · {s.overdue} overdue ·{" "}
+                {s.blocked} blocked
+              </p>
+              <p>
+                Current · {current?.title || "—"}{" "}
+                {
+                  ctx.projects.find((p) => p.id === (current || next)?.project)
+                    ?.title
+                }
+              </p>
+              <p>Next · {next?.title || "—"}</p>
+              <small>
+                Last shared task update · {latest ? stamp(latest, ctx.me) : "—"}
+              </small>
+              <div className="row">
+                <button onClick={() => view(u.id)}>Checklist</button>
+                <button onClick={() => send(u.id, "reminder")}>Remind</button>
+                <button onClick={() => send(u.id, "update")}>
+                  Request update
+                </button>
+              </div>
+            </section>
+          );
+        })}
+    </div>
+  );
+}

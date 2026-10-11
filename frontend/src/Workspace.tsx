@@ -734,6 +734,34 @@ function Hub({ me }: { me: User }) {
               {timeline}
             </section>
           )}
+          {page === "Member Progress" &&
+            notes
+              .filter(
+                (r) =>
+                  r.kind === "review" &&
+                  r.day === day &&
+                  (!owner || owner === r.owner),
+              )
+              .map((r) => (
+                <section key={r.id}>
+                  <h3>
+                    Shared review · {name(users.find((u) => u.id === r.owner))}
+                  </h3>
+                  {Object.entries(r.details)
+                    .filter(([, v]) => v)
+                    .map(([k, v]) => (
+                      <p key={k}>
+                        {k} · {v}
+                      </p>
+                    ))}
+                </section>
+              ))}
+          {(page === "My Day" || page === "Blockers") && (
+            <>
+              <h2>Blockers</h2>
+              <Blockers ctx={ctx} blocks={problems} />
+            </>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

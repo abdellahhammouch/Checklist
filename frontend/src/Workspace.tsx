@@ -913,6 +913,20 @@ function Hub({ me }: { me: User }) {
               />
             </div>
           )}
+          {["Learning Goals", "Shared Objectives"].includes(page) && (
+            <Learning ctx={ctx} records={notes} />
+          )}
+          {analytics && (
+            <Analytics
+              projects={visibleProjects.filter(
+                (p) => (!pid || p.id === pid) && (!owner || p.owner === owner),
+              )}
+              targets={admin ? undefined : me.targets}
+              tasks={filtered}
+              blocks={problems}
+              records={notes.filter((r) => r.day >= start && r.day <= finish)}
+            />
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

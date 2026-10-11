@@ -856,6 +856,18 @@ function Hub({ me }: { me: User }) {
               })}
             </div>
           )}
+          {page === "Announcements" && (
+            <button
+              className="primary"
+              onClick={() => send("", "announcement")}
+            >
+              Send announcement
+            </button>
+          )}
+          {page === "Notifications" && (
+            <Notifications items={inbox} ctx={ctx} />
+          )}
+          {page.endsWith("Settings") && <Settings ctx={ctx} />}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

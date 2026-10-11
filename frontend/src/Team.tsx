@@ -259,3 +259,64 @@ export function Report({
     </Modal>
   );
 }
+export function Blockers({ blocks, ctx }: { blocks: Block[]; ctx: Context }) {
+  const [selected, set] = useState<Block>(),
+    [open, filter] = useState(false);
+  return (
+    <>
+      <label className="check">
+        <input type="checkbox" checked={open} onChange={() => filter(!open)} />
+        Unresolved only
+      </label>
+      {!blocks.length && <Empty>No blockers reported.</Empty>}
+      {blocks
+        .filter((b) => !open || ["Open", "Investigating"].includes(b.status))
+        .map((b) => (
+          <section key={b.id}>
+            <div className="between">
+              <h3>{b.title}</h3>
+              <small>{b.status}</small>
+            </div>
+            <small>
+              {name(ctx.members.find((m) => m.id === b.owner))} ·{" "}
+              {stamp(b.created, ctx.me)} · {b.shared ? "Shared" : "Private"}
+            </small>
+            {Object.entries(b.details)
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <p key={k}>
+                  {k} · {v}
+                </p>
+              ))}
+            {b.replies.map((r, i) => (
+              <p key={i}>
+                {name(ctx.members.find((m) => m.id === r.owner))} ·{" "}
+                {stamp(r.created, ctx.me)} · {r.message}
+              </p>
+            ))}
+            <button onClick={() => set(b)}>Respond</button>
+          </section>
+        ))}
+      {selected && (
+        <Modal
+          title="Respond to blocker"
+          close={() => set(undefined)}
+          save={(f) =>
+            api(
+              "blockers/" + selected.id,
+              "POST",
+              details(f, ["message", "status"]),
+            )
+          }
+        >
+          <Field
+            id="status"
+            v={selected.status}
+            options={["Open", "Investigating", "Resolved", "Dismissed"]}
+          />
+          <Field id="message" required type="area" />
+        </Modal>
+      )}
+    </>
+  );
+}

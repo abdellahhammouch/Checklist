@@ -762,6 +762,50 @@ function Hub({ me }: { me: User }) {
               <Blockers ctx={ctx} blocks={problems} />
             </>
           )}
+          {week && (
+            <>
+              <div className="row">
+                <button onClick={() => show("template")}>
+                  Schedule template
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm("Copy last week with fresh statuses?"))
+                      void run("weekly-plans/copy?start=" + start);
+                  }}
+                >
+                  Copy previous week
+                </button>
+              </div>
+              <Week
+                tasks={range}
+                start={start}
+                select={(d) => {
+                  date(d);
+                  go("/my-day");
+                }}
+              />
+              <section>
+                <h3>Weekly objectives and milestones</h3>
+                {notes
+                  .filter(
+                    (r) =>
+                      ["goal", "objective"].includes(r.kind) &&
+                      r.day >= start &&
+                      r.day <= finish,
+                  )
+                  .map((r) => (
+                    <p key={r.id}>{r.title}</p>
+                  ))}
+                {visibleProjects.map((p) => (
+                  <p key={p.id}>
+                    {p.title} · {p.details.milestones} · {p.deadline}
+                  </p>
+                ))}
+              </section>
+              {timeline}
+            </>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

@@ -311,3 +311,169 @@ export function report(
       .join("\n")
   );
 }
+export function Exporter({
+  ctx,
+  tasks,
+  records,
+  blocks,
+}: {
+  ctx: Context;
+  tasks: Task[];
+  records: Item[];
+  blocks: Block[];
+}) {
+  const [scope, select] = useState("Daily"),
+    [format, set] = useState("md"),
+    [sections, toggle] = useState(["tasks"]),
+    [project, choose] = useState("");
+  const start = scope === "Weekly" ? monday(ctx.day) : ctx.day,
+    end = scope === "Weekly" ? shift(start, 6) : ctx.day;
+  const [sharedOnly, limit] = useState(false);
+  const list = tasks
+    .filter((t) => !sharedOnly || t.shared)
+    .filter((t) =>
+      scope === "Project"
+        ? !!project && t.project === project
+        : t.day >= start && t.day <= end,
+    );
+  const result = report(
+    list,
+    records.filter(
+      (r) =>
+        r.kind === "review" &&
+        (!sharedOnly || r.shared) &&
+        r.day >= start &&
+        r.day <= end &&
+        scope !== "Project",
+    ),
+    blocks.filter(
+      (b) => (!sharedOnly || b.shared) && list.some((t) => t.id === b.task),
+    ),
+    format,
+    scope === "Summary" ? [] : sections,
+    scope +
+      " progress · " +
+      (scope === "Project"
+        ? ctx.projects.find((p) => p.id === project)?.title || "Choose project"
+        : start) +
+      " · " +
+      ctx.me.first,
+  );
+  return (
+    <section>
+      <h2>Export progress</h2>
+      <p>Review before sharing. Nothing is sent to ChatGPT automatically.</p>
+      <div className="pair">
+        <label>
+          Report
+          <select
+            value={scope}
+            onChange={(e) => {
+              select(e.target.value);
+              if (e.target.value === "Summary" && format === "csv") set("md");
+            }}
+          >
+            {["Daily", "Weekly", "Project", "Summary"].map((v) => (
+              <option key={v}>{v}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Format
+          <select value={format} onChange={(e) => set(e.target.value)}>
+            {["md", "txt", "json", "csv"]
+              .filter((v) => scope !== "Summary" || v !== "csv")
+              .map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+          </select>
+        </label>
+      </div>
+      {scope === "Project" && (
+        <label>
+          Project
+          <select onChange={(e) => choose(e.target.value)}>
+            <option value="">Select project</option>
+            {ctx.projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={sharedOnly}
+          onChange={(e) => {
+            limit(e.target.checked);
+            toggle(["tasks"]);
+          }}
+        />
+        Only shared tasks and blockers
+      </label>
+      {scope !== "Summary" &&
+        [
+          "tasks",
+          "blockers",
+          "private learning notes and scores",
+          "private reviews",
+        ]
+          .filter(
+            (k) =>
+              (!sharedOnly || !k.startsWith("private")) &&
+              (format !== "csv" || k.includes("learning")) &&
+              (scope !== "Project" || k !== "private reviews"),
+          )
+          .map((k) => (
+            <label key={k} className="check">
+              <input
+                type="checkbox"
+                checked={sections.includes(k)}
+                onChange={(e) =>
+                  toggle(
+                    e.target.checked
+                      ? [...sections, k]
+                      : sections.filter((s) => s !== k),
+                  )
+                }
+              />
+              {k}
+            </label>
+          ))}
+      <label>
+        Report preview
+        <textarea className="code" readOnly value={result} />
+      </label>
+      <div className="row">
+        <button
+          className="primary"
+          onClick={() => {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(
+              new Blob([result], { type: "text/plain" }),
+            );
+            a.download = "progress-" + start + "." + format;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 500);
+          }}
+        >
+          Download report
+        </button>
+        <button
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(result);
+              toast("Copied");
+            } catch {
+              toast("Select the preview and copy manually");
+            }
+          }}
+        >
+          Copy report
+        </button>
+      </div>
+    </section>
+  );
+}

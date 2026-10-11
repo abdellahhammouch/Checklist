@@ -710,6 +710,30 @@ function Hub({ me }: { me: User }) {
               </label>
             </div>
           )}
+          {checklist && (
+            <section>
+              <h2>{pretty(day)}</h2>
+              {s.planned > 600 && start === finish && (
+                <p className="orange">
+                  Over ten hours planned. Consider moving optional work.
+                </p>
+              )}
+              {filtered.some((t, i) =>
+                filtered
+                  .slice(0, i)
+                  .some(
+                    (a) =>
+                      a.day === t.day &&
+                      a.owner === t.owner &&
+                      a.end > t.start &&
+                      ![a.status, t.status].some((v) =>
+                        ["Postponed", "Cancelled"].includes(v),
+                      ),
+                  ),
+              ) && <p className="orange">Overlapping schedule detected</p>}
+              {timeline}
+            </section>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

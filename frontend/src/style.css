@@ -238,3 +238,50 @@ dialog::backdrop,
   border: 1px solid var(--line);
   background: var(--panel);
 }
+.login {
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 15% 15%, #656de821, transparent 53%),
+    radial-gradient(ellipse at 90% 85%, #56bcff21, transparent 50%);
+  max-width: none;
+}
+.login section {
+  max-width: 430px;
+  align-self: center;
+  padding: 36px;
+  box-shadow: 0 20px 65px #25306412;
+}
+.login .brand {
+  margin-bottom: 24px;
+}
+.login form {
+  margin: 10px 0;
+}
+.login .row {
+  justify-content: space-between;
+}
+.brand {
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+}
+.brand b {
+  color: var(--primary);
+}
+.brand i,
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+.brand i svg {
+  width: 22px;
+  height: 22px;
+}

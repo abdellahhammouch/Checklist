@@ -719,3 +719,95 @@ article {
     height: 62px;
   }
 }
+@media (max-width: 650px) {
+  .desktop {
+    display: none;
+  }
+  header {
+    padding: 0 12px;
+  }
+  header .row {
+    gap: 1px;
+  }
+  header b {
+    font-size: 14px;
+  }
+  main {
+    padding: 22px 14px 68px;
+    gap: 14px;
+  }
+  .metrics,
+  .stack {
+    grid-template-columns: 1fr 1fr;
+  }
+  .stack {
+    grid-template-columns: 1fr;
+  }
+  .metrics strong {
+    font-size: 23px;
+  }
+  .metrics section {
+    gap: 5px;
+  }
+  .metrics span {
+    font-size: 12px;
+  }
+  .heading {
+    gap: 12px;
+  }
+  section,
+  .progress,
+  dialog {
+    padding: 15px;
+  }
+  .slot {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .time {
+    display: flex;
+    gap: 8px;
+    padding: 0;
+    align-items: center;
+  }
+  .time small:last-child:before {
+    content: "– ";
+  }
+  article {
+    padding: 10px;
+  }
+  .slot button:not(.taskTitle),
+  button,
+  a {
+    min-height: 40px;
+  }
+  input[type="checkbox"] {
+    width: 21px;
+    height: 21px;
+  }
+  .slot .between > .row:first-child {
+    flex-basis: 100%;
+  }
+  .meta {
+    gap: 8px;
+  }
+  .login section {
+    padding: 24px;
+  }
+  .quick > * {
+    flex: 1 1 44%;
+    font-size: 12px;
+    padding: 6px;
+  }
+  .pair {
+    gap: 8px;
+  }
+  .toast {
+    width: 90%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

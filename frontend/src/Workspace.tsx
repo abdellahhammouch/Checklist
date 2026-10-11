@@ -433,6 +433,70 @@ function Hub({ me }: { me: User }) {
               </button>
             )}
           </div>
+          {(week ||
+            analytics ||
+            checklist ||
+            ["Daily Reviews", "Import / Export", "Learning Goals"].includes(
+              page,
+            )) && (
+            <div className="row toolbar">
+              <button
+                aria-label="Previous"
+                onClick={() => nav(shift(day, week ? -7 : -1))}
+              >
+                <ChevronLeft />
+              </button>
+              <input
+                aria-label="Date"
+                type="date"
+                value={day}
+                onChange={(e) => e.target.value && nav(e.target.value)}
+              />
+              <button
+                aria-label="Next"
+                onClick={() => nav(shift(day, week ? 7 : 1))}
+              >
+                <ChevronRight />
+              </button>
+              <button
+                onClick={() => {
+                  nav(today);
+                  end(today);
+                }}
+              >
+                Today
+              </button>
+              {(analytics || page === "My Tasks") && (
+                <>
+                  <span>to</span>
+                  <input
+                    type="date"
+                    aria-label="Through"
+                    min={day}
+                    value={until}
+                    onChange={(e) => end(e.target.value)}
+                  />
+                  <button
+                    onClick={() => {
+                      date(monday(day));
+                      end(shift(monday(day), 6));
+                    }}
+                  >
+                    Week
+                  </button>
+                  <button
+                    onClick={() => {
+                      const d = day.slice(0, 8) + "01";
+                      date(d);
+                      end(shift(shift(d, 32).slice(0, 8) + "01", -1));
+                    }}
+                  >
+                    Month
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

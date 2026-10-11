@@ -553,6 +553,70 @@ function Hub({ me }: { me: User }) {
               )}
             </div>
           )}
+          {overview && (
+            <div className="dashboard">
+              <section>
+                <div className="between">
+                  <h2>Today’s timeline</h2>
+                  <Link to="/my-day">
+                    My Day <ArrowUpRight />
+                  </Link>
+                </div>
+                {timeline}
+              </section>
+              <div className="stack">
+                <section className="focus">
+                  <h3>Current focus</h3>
+                  <h2>{current?.title || next?.title || "No pending tasks"}</h2>
+                  {current && <p>Up next · {next?.title || "—"}</p>}
+                  {(current || next) && !(current || next)?.running && (
+                    <button
+                      onClick={() =>
+                        run("tasks/" + (current || next)?.id, "PATCH", {
+                          timer: "start",
+                        })
+                      }
+                    >
+                      Start focus
+                    </button>
+                  )}
+                </section>
+                <section>
+                  <h3>Learning goals</h3>
+                  {notes
+                    .filter(
+                      (r) =>
+                        ["goal", "objective"].includes(r.kind) &&
+                        r.day === today,
+                    )
+                    .map((r) => (
+                      <p key={r.id}>{r.title}</p>
+                    ))}
+                  <Link to="/learning-goals">
+                    Manage goals <ArrowUpRight />
+                  </Link>
+                </section>
+                <section>
+                  <h3>Upcoming deadlines</h3>
+                  {!deadlines.length && <p>No deadlines yet</p>}
+                  {deadlines.slice(0, 4).map((p) => (
+                    <p key={p.id}>
+                      {p.title} · {p.deadline}
+                    </p>
+                  ))}
+                </section>
+                <section>
+                  <h3>Latest notifications</h3>
+                  {inbox.slice(0, 3).map((n) => (
+                    <p key={n.id}>{n.title}</p>
+                  ))}
+                  <Link to="/notifications">
+                    View inbox <ArrowUpRight />
+                  </Link>
+                </section>
+              </div>
+            </div>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

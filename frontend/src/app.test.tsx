@@ -86,3 +86,16 @@ it("shows login errors without disclosing accounts", async () => {
   await user.click(screen.getByRole("button", { name: "Reset password" }));
   await screen.findByText(/at least 12/);
 });
+it("renders personal metrics and checks off a task", async () => {
+  const fetch = open("/");
+  await screen.findByText("Welcome back, Jo");
+  expect(screen.queryByText("Personal workspace")).toBeNull();
+  await userEvent.click(screen.getByLabelText("Complete Analyse requirements"));
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/v1/tasks/t",
+    expect.objectContaining({
+      method: "PATCH",
+      body: '{"status":"Completed"}',
+    }),
+  );
+});

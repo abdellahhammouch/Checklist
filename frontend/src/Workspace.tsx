@@ -868,6 +868,40 @@ function Hub({ me }: { me: User }) {
             <Notifications items={inbox} ctx={ctx} />
           )}
           {page.endsWith("Settings") && <Settings ctx={ctx} />}
+          {page === "Daily Reviews" && (
+            <>
+              <button className="primary" onClick={() => show("review")}>
+                Review day
+              </button>
+              {notes
+                .filter((r) => ["review", "revision"].includes(r.kind))
+                .map((r) => (
+                  <section key={r.id}>
+                    <h3>
+                      {r.day} · {r.kind} · {r.title}
+                    </h3>
+                    {Object.entries(r.details).map(
+                      ([k, v]) =>
+                        v && (
+                          <p key={k}>
+                            {k} · {v}
+                          </p>
+                        ),
+                    )}
+                    {r.kind === "review" && (
+                      <button
+                        onClick={() => {
+                          date(r.day);
+                          show("review");
+                        }}
+                      >
+                        Edit review
+                      </button>
+                    )}
+                  </section>
+                ))}
+            </>
+          )}
         </main>
       </div>
       {modal === "task" && <TaskForm ctx={ctx} close={close} />}

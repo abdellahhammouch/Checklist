@@ -1,0 +1,15 @@
+# Optional temporary testing link. Use alongside compose.private.yml for HTTPS cookies.
+services:
+  frontend:
+    networks: [default, preview]
+  temporary-link:
+    image: cloudflare/cloudflared@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    command: ["tunnel", "--no-autoupdate", "--url", "http://frontend:80"]
+    depends_on: [frontend]
+    networks: [preview]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+networks:
+  preview: {}

@@ -1,4 +1,8 @@
 .env
+.env.*
+!.env.example
+.vercel/
+supabase/.temp/
 .venv/
 node_modules/
 dist/

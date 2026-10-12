@@ -111,3 +111,14 @@ it("marks messages read", async () => {
     expect.objectContaining({ method: "PATCH" }),
   );
 });
+it("requires preview before import", async () => {
+  open("/import-export");
+  const field = await screen.findByLabelText("Plan JSON");
+  await userEvent.type(field, "oops");
+  await userEvent.click(screen.getByText("Preview plan"));
+  await screen.findByRole("alert");
+  await userEvent.clear(field);
+  await userEvent.type(field, "{{}");
+  await userEvent.click(screen.getByText("Preview plan"));
+  await waitFor(() => expect(screen.getByText("Confirm import")).toBeTruthy());
+});

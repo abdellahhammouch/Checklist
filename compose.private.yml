@@ -1,0 +1,15 @@
+# Use only behind a private HTTPS endpoint such as Tailscale Serve.
+x-private: &private
+  restart: unless-stopped
+  environment:
+    SECURE_COOKIE: "true"
+services:
+  backend: *private
+  worker: *private
+  beat: *private
+  frontend:
+    restart: unless-stopped
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped

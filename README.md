@@ -4,6 +4,8 @@ A private study planner for a small team, with independent checklists, project w
 
 For remote access see [Private hosting with no monthly service fees](docs/free-hosting.md).
 
+For hosting independent of your computer, see [Vercel Hobby and Supabase Free](docs/vercel-supabase.md).
+
 ## Start on Windows
 
 Install Docker Desktop with Linux containers and Compose v2. Run these commands from the repository root in PowerShell. The first line generates a local database secret only if one does not already exist. Preserve .env with its matching database volume.

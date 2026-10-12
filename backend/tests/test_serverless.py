@@ -40,3 +40,15 @@ def test_scheduler_requires_server_secret(client, monkeypatch):
         "ok": True
     }
     assert len(calls) == 1
+
+
+def test_transfer_keeps_accounts_but_discards_grants(client):
+    destination = create_engine("sqlite://")
+    Base.metadata.create_all(destination)
+    counts = copy_records(engine, destination)
+    assert counts["users"] == 1
+    with destination.connect() as db:
+        assert db.scalar(select(User.admin))
+        assert db.scalar(select(Grant.id)) is None
+    with pytest.raises(ValueError, match="empty"):
+        copy_records(engine, destination)

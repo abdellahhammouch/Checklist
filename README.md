@@ -2,6 +2,8 @@
 
 A private study planner for a small team, with independent checklists, project work, timers, blocker conversations, learning evidence and manual ChatGPT plan exchange. No paid API key is required.
 
+For remote access see [Private hosting with no monthly service fees](docs/free-hosting.md).
+
 ## Start on Windows
 
 Install Docker Desktop with Linux containers and Compose v2. Run these commands from the repository root in PowerShell. The first line generates a local database secret only if one does not already exist. Preserve .env with its matching database volume.

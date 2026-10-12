@@ -122,3 +122,16 @@ it("requires preview before import", async () => {
   await userEvent.click(screen.getByText("Preview plan"));
   await waitFor(() => expect(screen.getByText("Confirm import")).toBeTruthy());
 });
+it("excludes rest and private notes from shared output", () => {
+  expect(
+    stats([
+      task,
+      { ...task, category: "break" },
+      { ...task, status: "Cancelled" },
+    ]).total,
+  ).toBe(1);
+  for (const f of ["csv", "md", "txt", "json"])
+    expect(report([task], [], [], f, ["tasks"], "Test")).not.toContain(
+      "private",
+    );
+});

@@ -99,3 +99,7 @@ it("renders personal metrics and checks off a task", async () => {
     }),
   );
 });
+it("shows team navigation to administrators", async () => {
+  open("/team-overview", true);
+  await screen.findByText("Members");
+});

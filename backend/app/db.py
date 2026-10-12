@@ -19,7 +19,9 @@ from sqlalchemy import (
     event,
     text,
 )
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 
 
 def now():
@@ -30,11 +32,37 @@ def utc(dt):
     return dt.replace(tzinfo=UTC)
 
 
-engine = create_engine(
-    os.getenv("DATABASE_URL", "sqlite:///hub.db"),
-    pool_pre_ping=True,
-    hide_parameters=True,
-)
+def build_engine():
+    if os.getenv("HUB_SERVERLESS") != "1":
+        return create_engine(
+            os.getenv("DATABASE_URL", "sqlite:///hub.db"),
+            pool_pre_ping=True,
+            hide_parameters=True,
+        )
+
+    url = make_url(os.environ["DATABASE_URL"])
+    if url.get_backend_name() != "postgresql" or not url.host:
+        raise RuntimeError("Cloud deployments require a PostgreSQL connection")
+    # Supavisor transaction pooling cannot retain prepared statements or session state.
+    remote = create_engine(
+        url.set(drivername="postgresql+psycopg"),
+        poolclass=NullPool,
+        connect_args={
+            "prepare_threshold": None,
+            "sslmode": "require",
+            "connect_timeout": 10,
+        },
+        hide_parameters=True,
+    )
+
+    @event.listens_for(remote, "begin")
+    def private_schema(connection):
+        connection.exec_driver_sql("SET LOCAL search_path TO hub")
+
+    return remote
+
+
+engine = build_engine()
 if engine.dialect.name == "sqlite":
 
     @event.listens_for(engine, "connect")

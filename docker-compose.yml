@@ -1,0 +1,50 @@
+name: engineering-hub
+x-app: &app
+  build: ./backend
+  environment:
+    DATABASE_URL: postgresql+psycopg://hub:${POSTGRES_PASSWORD:?set a random hex password}@db/hub
+    REDIS_URL: redis://redis:6379/0
+    SECURE_COOKIE: ${SECURE_COOKIE:-true}
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_healthy}
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: hub
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","hub"]
+      interval: 4s
+      retries: 15
+  redis:
+    image: redis:7.2-bookworm
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 4s
+  backend:
+    <<: *app
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --no-access-log"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 5s
+      retries: 20
+  worker:
+    <<: *app
+    command: celery -A app.jobs worker --concurrency=2
+    depends_on:
+      backend: {condition: service_healthy}
+  beat:
+    <<: *app
+    command: celery -A app.jobs beat -s /tmp/beat
+    depends_on:
+      backend: {condition: service_healthy}
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:${PORT:-5180}:80"]
+    depends_on:
+      backend: {condition: service_healthy}
+volumes:
+  data:

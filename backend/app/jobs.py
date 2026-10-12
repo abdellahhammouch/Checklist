@@ -1,8 +1,10 @@
 import os
+import secrets
 from datetime import time, timedelta
 from typing import Literal
 
 from celery import Celery
+from fastapi import Request
 from sqlalchemy.exc import IntegrityError
 
 from .auth import DB, Admin, Input, Me, Preferences, api, audit, require, zone
@@ -217,3 +219,20 @@ def scan(db, at):
 def reminders():
     with Session() as db:
         scan(db, now())
+
+
+@api.post("/internal/reminders", include_in_schema=False)
+def scheduled_scan(request: Request, db: DB):
+    """Supabase Cron calls the same idempotent scan as the local Beat worker."""
+    key = os.getenv("HUB_CRON_SECRET", "")
+    require(os.getenv("HUB_SERVERLESS") == "1" and len(key) >= 32)
+    require(
+        secrets.compare_digest(
+            request.headers.get("authorization", "").encode(),
+            ("Bearer " + key).encode(),
+        ),
+        "Unauthorized",
+        401,
+    )
+    scan(db, now())
+    return {"ok": True}

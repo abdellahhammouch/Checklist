@@ -17,3 +17,26 @@ def test_serverless_engine(monkeypatch):
     assert engine.url.drivername == "postgresql+psycopg"
     assert isinstance(engine.pool, NullPool)
     engine.dispose()
+
+
+def test_scheduler_requires_server_secret(client, monkeypatch):
+    path = "/api/v1/internal/reminders"
+    calls = []
+    monkeypatch.setattr(jobs, "scan", lambda db, at: calls.append(at))
+    monkeypatch.delenv("HUB_SERVERLESS", raising=False)
+    assert client.post(path).status_code == 404
+    monkeypatch.setenv("HUB_SERVERLESS", "1")
+    monkeypatch.setenv("HUB_CRON_SECRET", "")
+    assert client.post(path).status_code == 404
+    key = "x" * 64
+    monkeypatch.setenv("HUB_CRON_SECRET", key)
+    assert client.post(path).status_code == 401
+    assert (
+        client.post(path, headers={"Authorization": "Bearer incorrect"}).status_code
+        == 401
+    )
+    assert not calls
+    assert client.post(path, headers={"Authorization": "Bearer " + key}).json() == {
+        "ok": True
+    }
+    assert len(calls) == 1

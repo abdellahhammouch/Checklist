@@ -1,0 +1,51 @@
+name: Hub checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check backend
+        working-directory: backend
+        run: |
+          pip install uv==0.12.10
+          uv sync --locked
+          uv run ruff check app tests alembic
+          uv run ruff format --check app tests alembic
+          uv run alembic upgrade head
+          uv run alembic check
+          uv run pytest tests -q
+      - name: Check frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npx prettier --check src e2e
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Test PostgreSQL and Chromium workflows
+        run: |
+          export POSTGRES_PASSWORD=$(openssl rand -hex 24)
+          export SECURE_COOKIE=false
+          export HUB_ADMIN=browser@example.org
+          export HUB_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$HUB_PASSWORD"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          docker compose up --build --wait
+          docker compose exec -T db createdb -U hub hub_test
+          docker build -f backend/test.Dockerfile -t hub-tests backend
+          export TEST_DATABASE_URL="postgresql+psycopg://hub:$POSTGRES_PASSWORD@db/hub_test"
+          docker run --rm --network engineering-hub_default -e TEST_DATABASE_URL -v "$PWD/docs:/src/docs:ro" hub-tests
+          docker compose exec -T -e HUB_ADMIN -e HUB_PASSWORD backend python - < backend/tests/bootstrap.py
+          cd frontend
+          npm run e2e

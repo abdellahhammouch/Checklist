@@ -103,3 +103,11 @@ it("shows team navigation to administrators", async () => {
   open("/team-overview", true);
   await screen.findByText("Members");
 });
+it("marks messages read", async () => {
+  const fetch = open("/notifications");
+  await userEvent.click(await screen.findByText("Mark read"));
+  expect(fetch).toHaveBeenCalledWith(
+    "/api/v1/notifications/n",
+    expect.objectContaining({ method: "PATCH" }),
+  );
+});
